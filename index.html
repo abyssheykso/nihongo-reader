@@ -187,7 +187,7 @@ body.vertical #readerContent p { margin:0 0 0 1.2em; }
     <article id="readerContent">
       <div class="empty-hint">
         <h2>📖 日语阅读器 · 离线 SQLite 版</h2>
-        <p>点击「载入文本」粘贴文章、上传文件、解析链接或 OCR 截图。</p>
+        <p>点击「载入文本」粘贴文章、上传文件、解析推特链接或 OCR 截图。</p>
         <p style="font-size:13px">首次载入需初始化分词器和离线词典，请耐心等待。</p>
         <button id="btnSampleEmpty" class="primary">载入示例</button>
       </div>
@@ -228,19 +228,33 @@ function renderMarkdown(text){
 }
 
 /* ================= OCR 文本清理 ================= */
+/**
+ * 清理 OCR 文本：删除日文字符/标点之间的空格（OCR 常因排版在字符间插入空格）。
+ * 保留换行；保留英文/数字之间的空格；保留数字与日文之间的空格。
+ */
 function cleanOcrText(text){
   if(!text) return '';
   const JA = '\\u3040-\\u309F\\u30A0-\\u30FF\\u4E00-\\u9FFF々〆ヵヶ';
   const PUNCT = '、。・，．！？「」『』（）【】〔〕…‥―－〜～';
   const CH = `[${JA}${PUNCT}]`;
+
+  // 全角空格统一为半角
   let t = String(text).replace(/\u3000/g, ' ');
+
+  // 反复删除「日文字符 + 空格 + 日文字符」中间的空格，直到稳定
+  // 循环是为了处理「あ い う」这种多点连续空格的情况
   let prev;
   do{
     prev = t;
     t = t.replace(new RegExp(`(${CH})[ \\t]+(${CH})`, 'g'), '$1$2');
   }while(t !== prev);
+
+  // 清理每行首尾空白
   t = t.split('\n').map(line => line.replace(/^\s+|\s+$/g, '')).join('\n');
+
+  // 连续空行压成一个
   t = t.replace(/\n{3,}/g, '\n\n');
+
   return t;
 }
 
@@ -706,7 +720,6 @@ async function fetchLocalDefinition(word, surface){
 
 /* ================= 在线词典 ================= */
 const PROXY = 'https://api.allorigins.win/get?url=';
-const CORS_PROXY = 'https://corsproxy.io/?url=';
 
 async function fetchWiktionary(word){
   const controller = new AbortController();
@@ -910,6 +923,7 @@ async function tryRenderPitch(tok, pitchEl){
   if (!reading || !query) return;
   const moras = splitMora(reading);
   if (!moras.length) return;
+  // 合并词太长时跳过音调图，避免溢出小窗
   if (moras.length > 10) return;
   const result = fetchKanjiumPitch(query, reading);
   if (!result || result.pitch === null || result.pitch === undefined) return;
@@ -1148,6 +1162,7 @@ async function loadFromTwitter(url){
   const raw = String(url||'').trim();
   if(!raw) throw new Error('请输入推特链接');
 
+  // 解析推文 ID（v2 接口只需要 id，不需要用户名）
   let id = '';
   let m = raw.match(/(?:twitter\.com|x\.com|fxtwitter\.com|fixupx\.com)\/[^\/]+\/status\/(\d+)/);
   if(m){
@@ -1158,7 +1173,9 @@ async function loadFromTwitter(url){
   }
   if(!id) throw new Error('无法解析推特链接，请确认格式为 https://x.com/用户/status/数字ID');
 
+  // v2 对话接口：返回推文、线程和排序后的回复
   const apiUrl = `https://api.fxtwitter.com/2/conversation/${id}?ranking_mode=likes`;
+
   setStatus('请求 fxtwitter v2 对话接口…');
 
   const headers = { 'User-Agent': 'jp-reader/1.0' };
@@ -1196,6 +1213,7 @@ async function loadFromTwitter(url){
 
   const lines = [];
 
+  // 主推文
   const author = status.author || {};
   const displayName = author.name || '';
   const screenName = author.screen_name || author.screenName || '';
@@ -1204,6 +1222,7 @@ async function loadFromTwitter(url){
   }
   if(status.text) lines.push(String(status.text).trim());
 
+  // 串推后续
   if(Array.isArray(data.thread) && data.thread.length){
     lines.push('');
     lines.push('—— 串推后续 ——');
@@ -1212,6 +1231,7 @@ async function loadFromTwitter(url){
     }
   }
 
+  // 回复列表（按点赞数排序）
   const replies = Array.isArray(data.replies) ? data.replies : (data.replies?.items || []);
   if(replies.length){
     lines.push('');
@@ -1235,263 +1255,6 @@ async function loadFromTwitter(url){
   }
 
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-}
-
-/* ================= 通用：带代理兜底的 fetch 文本 ================= */
-async function fetchViaProxy(url, headers = {}, timeoutMs = 12000){
-  // 1) 直连
-  try{
-    const controller = new AbortController();
-    const timer = setTimeout(()=>controller.abort(), timeoutMs);
-    try{
-      const res = await fetch(url, { headers, signal: controller.signal });
-      if(res.ok){
-        const ct = res.headers.get('content-type') || '';
-        return { text: await res.text(), contentType: ct, fromProxy: false };
-      }
-    }finally{ clearTimeout(timer); }
-  }catch(e){
-    console.warn('[fetchViaProxy] 直连失败，走代理', e.message);
-  }
-
-  // 2) corsproxy.io
-  try{
-    const controller = new AbortController();
-    const timer = setTimeout(()=>controller.abort(), timeoutMs);
-    try{
-      const res = await fetch(CORS_PROXY + encodeURIComponent(url), { signal: controller.signal });
-      if(res.ok){
-        const text = await res.text();
-        if(text && text.length > 50) return { text, contentType: 'text/html', fromProxy: true };
-      }
-    }finally{ clearTimeout(timer); }
-  }catch(e){
-    console.warn('[corsproxy.io] 失败，回退 allorigins', e.message);
-  }
-
-  // 3) allorigins
-  const proxyUrl = PROXY + encodeURIComponent(url);
-  const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(), timeoutMs);
-  try{
-    const res = await fetch(proxyUrl, { signal: controller.signal });
-    if(!res.ok) throw new Error('allorigins HTTP ' + res.status);
-    const wrapper = await res.json();
-    return { text: wrapper.contents || '', contentType: 'text/html', fromProxy: true };
-  }finally{ clearTimeout(timer); }
-}
-
-/* ================= note / Tales 解析 ================= */
-const NOTE_API_BASE = 'https://note.com/api/v3/notes/';
-
-function extractNoteKey(url){
-  const raw = String(url||'').trim();
-  const m = raw.match(/(?:note\.com|tales\.note\.com)\/[^\/]+\/n\/(n[0-9a-f]{10,})/i)
-        || raw.match(/\/(?:n\/)?(n[0-9a-f]{10,})/i);
-  if(m) return m[1];
-  throw new Error('无法从链接中提取 note key，请确认是 note.com 或 tales.note.com 的文章链接');
-}
-
-function normalizeNoteContent(content){
-  if(typeof content === 'string') return content;
-  if(Array.isArray(content)) return content.filter(x => typeof x === 'string').join('');
-  return '';
-}
-
-function extractNoteBodyFromNextData(html){
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const script = doc.querySelector('script#__NEXT_DATA__');
-  if(!script) throw new Error('页面中没有 __NEXT_DATA__');
-  let data;
-  try{ data = JSON.parse(script.textContent); }
-  catch(e){ throw new Error('__NEXT_DATA__ JSON 解析失败'); }
-
-  const noteData = data?.props?.pageProps?.noteData;
-  if(!noteData) throw new Error('未找到 noteData 节点');
-
-  // 关键：正文在 content（可能是字符串或数组），不是 body
-  const bodyHtml = normalizeNoteContent(noteData.content);
-  if(bodyHtml && bodyHtml.trim().length > 20) return bodyHtml;
-
-  const alt = noteData.body || noteData.bodyHtml;
-  if(typeof alt === 'string' && alt.trim()) return alt;
-
-  throw new Error('noteData 中未找到 content / body 字段');
-}
-
-async function loadFromNote(url){
-  const key = extractNoteKey(url);
-  setStatus('解析 note 链接…');
-
-  // 路径 1：公开 API（正文在 data.body）
-  let apiError = null;
-  try{
-    const apiUrl = NOTE_API_BASE + encodeURIComponent(key);
-    const { text } = await fetchViaProxy(apiUrl, {
-      'Accept': 'application/json'
-    }, 15000);
-
-    let json;
-    try{ json = JSON.parse(text); }
-    catch(e){ throw new Error('API 返回非 JSON'); }
-
-    const bodyHtml = json?.data?.body
-                  || json?.data?.note?.body
-                  || json?.body
-                  || json?.note?.body;
-
-    if(bodyHtml && typeof bodyHtml === 'string' && bodyHtml.trim().length > 20){
-      return htmlToPlainText(bodyHtml);
-    }
-    throw new Error('API 的 data.body 为空');
-  }catch(e){
-    apiError = e;
-    console.warn('[note] API 路径失败，回退 __NEXT_DATA__', e.message);
-  }
-
-  // 路径 2：解析页面 __NEXT_DATA__
-  try{
-    const pageUrl = `https://note.com/n/${encodeURIComponent(key)}`;
-    const { text: html } = await fetchViaProxy(pageUrl, {
-      'Accept': 'text/html,application/xhtml+xml'
-    }, 15000);
-
-    const bodyHtml = extractNoteBodyFromNextData(html);
-    const plain = htmlToPlainText(bodyHtml);
-    if(!plain || plain.length < 20) throw new Error('解析出的正文过短');
-    return plain;
-  }catch(e2){
-    throw new Error(`note 解析失败（API: ${apiError?.message || '未知'}；页面: ${e2.message}）`);
-  }
-}
-
-/* ================= 青空文庫解析 ================= */
-function extractAozoraText(html){
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const main = doc.querySelector('div.main_text')
-            || doc.querySelector('div#contents')
-            || doc.body;
-  if(!main) throw new Error('页面中没有可识别的正文容器');
-
-  let out = '';
-  function walk(node){
-    if(node.nodeType === 3){ out += node.nodeValue; return; }
-    if(node.nodeType !== 1) return;
-    const tag = node.tagName;
-    if(['SCRIPT','STYLE','NOSCRIPT'].includes(tag)) return;
-    if(tag === 'BR'){ out += '\n'; return; }
-    if(tag === 'RP' || tag === 'RT') return;
-    if(tag === 'RUBY'){
-      const rb = node.querySelector('rb');
-      if(rb){ out += rb.textContent; return; }
-      for(const child of node.childNodes){
-        if(child.nodeType === 3){ out += child.nodeValue; return; }
-        if(child.nodeType === 1 && child.tagName === 'RB'){ out += child.textContent; return; }
-      }
-      return;
-    }
-    const block = ['P','DIV','LI','H1','H2','H3','H4','H5','H6','SECTION','ARTICLE','BLOCKQUOTE','TR','TD','PRE'].includes(tag);
-    if(block && out && !out.endsWith('\n')) out += '\n';
-    for(const child of node.childNodes) walk(child);
-    if(block) out += '\n';
-  }
-  walk(main);
-
-  let text = out
-    .replace(/［＃[^］]*］/g, '')
-    .replace(/［＃「([^」]*)」[^］]*］/g, '$1')
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-  return text;
-}
-
-async function fetchAozoraText(url){
-  const { text: html } = await fetchViaProxy(url, {
-    'Accept': 'text/html,application/xhtml+xml'
-  }, 15000);
-  return extractAozoraText(html);
-}
-
-async function loadFromAozora(url){
-  const raw = String(url||'').trim();
-  setStatus('解析青空文庫链接…');
-
-  if(/\/files\/[^\/]+\.html/i.test(raw)){
-    return await fetchAozoraText(raw);
-  }
-
-  if(/\/card\d+\.html/i.test(raw)){
-    const { text: cardHtml } = await fetchViaProxy(raw, {
-      'Accept': 'text/html,application/xhtml+xml'
-    }, 15000);
-    const doc = new DOMParser().parseFromString(cardHtml, 'text/html');
-    const links = Array.from(doc.querySelectorAll('a[href*="/files/"]'))
-      .filter(a => /\.html$/.test(a.href));
-    if(!links.length) throw new Error('卡片页中未找到正文链接');
-    const mainLink = links.find(a => /本文|読む|ダウンロード|新字新仮名/.test(a.textContent || '')) || links[0];
-    return await fetchAozoraText(mainLink.href);
-  }
-
-  throw new Error('无法识别的青空文庫 URL（应为 /files/*.html 正文页或 /cards/*/card*.html 卡片页）');
-}
-
-/* ================= mai-net.net 解析（用 act=dump 端点） ================= */
-async function loadFromMaiNet(url){
-  const raw = String(url||'').trim();
-  const m = raw.match(/[?&]all=(\d+)/);
-  if(!m) throw new Error('无法从链接中提取故事 ID（all 参数）');
-  const sid = m[1];
-
-  setStatus('解析 mai-net.net（act=dump）…');
-  const dumpUrl = `http://www.mai-net.net/bbs/sst/sst.php?act=dump&all=${sid}`;
-  const { text } = await fetchViaProxy(dumpUrl, {
-    'Accept': 'text/html,application/xhtml+xml'
-  }, 15000);
-
-  const plain = htmlToPlainText(text);
-  if(!plain || plain.length < 20) throw new Error('mai-net.net 正文为空');
-  return plain;
-}
-
-/* ================= 通用：HTML 转纯文本 ================= */
-function htmlToPlainText(html){
-  const doc = new DOMParser().parseFromString(String(html||''), 'text/html');
-  doc.querySelectorAll('script,style,noscript,iframe,svg,form').forEach(n=>n.remove());
-  let out = '';
-  function walk(node){
-    if(node.nodeType === 3){ out += node.nodeValue; return; }
-    if(node.nodeType !== 1) return;
-    const tag = node.tagName;
-    if(['SCRIPT','STYLE','NOSCRIPT'].includes(tag)) return;
-    if(tag === 'BR'){ out += '\n'; return; }
-    const block = ['P','DIV','LI','H1','H2','H3','H4','H5','H6','SECTION','ARTICLE','BLOCKQUOTE','TR','TD','PRE'].includes(tag);
-    if(block && out && !out.endsWith('\n')) out += '\n';
-    for(const child of node.childNodes) walk(child);
-    if(block) out += '\n';
-  }
-  if(doc.body) walk(doc.body);
-  return out.replace(/\n{3,}/g, '\n\n').replace(/[ \t]+/g, ' ').trim();
-}
-
-/* ================= 网站类型识别 + 统一入口 ================= */
-function detectSiteType(url){
-  const u = String(url||'').trim();
-  if(!u) return 'unknown';
-  if(/(?:twitter\.com|x\.com|fxtwitter\.com|fixupx\.com)/i.test(u)) return 'twitter';
-  if(/(?:note\.com|tales\.note\.com)/i.test(u)) return 'note';
-  if(/aozora\.gr\.jp/i.test(u)) return 'aozora';
-  if(/mai-net\.net/i.test(u)) return 'mainet';
-  return 'unknown';
-}
-
-async function loadFromNovelSite(url){
-  const type = detectSiteType(url);
-  if(type === 'note') return await loadFromNote(url);
-  if(type === 'aozora') return await loadFromAozora(url);
-  if(type === 'mainet') return await loadFromMaiNet(url);
-  if(type === 'twitter') return await loadFromTwitter(url);
-  throw new Error('暂不支持该网站。目前支持：note.com / tales.note.com、aozora.gr.jp、mai-net.net、twitter.com / x.com。其他请用截图 OCR 或导出 TXT 上传。');
 }
 
 /* ================= 截图 OCR（Tesseract.js） ================= */
@@ -1523,6 +1286,7 @@ async function ocrImage(file){
 
   try{
     const { data: { text } } = await worker.recognize(file);
+    // 清理 OCR 空格（关键改动）
     return cleanOcrText(String(text || '').trim());
   }finally{}
 }
@@ -1958,7 +1722,6 @@ function openLoadModal(){
         <button class="tab active" data-tab="file">上传文件</button>
         <button class="tab" data-tab="paste">粘贴文本</button>
         <button class="tab" data-tab="twitter">推特链接</button>
-        <button class="tab" data-tab="novel">小说网站</button>
         <button class="tab" data-tab="ocr">截图 OCR</button>
       </div>
 
@@ -1987,27 +1750,13 @@ function openLoadModal(){
       <div class="tab-panel hidden" data-panel="twitter">
         <p class="hint">
           输入推文链接（<code>twitter.com</code> 或 <code>x.com</code>），通过 fxtwitter v2 API 获取推文正文、串推后续和高赞回复。
+          如果某推文回复未返回，请截图后用「截图 OCR」。
         </p>
         <input type="url" id="twitterUrl" placeholder="https://x.com/username/status/1234567890" style="width:100%">
         <div class="row-btns">
           <button id="btnLoadTwitter" class="primary">解析推特</button>
         </div>
         <div id="twitterInfo" class="file-info hidden"></div>
-      </div>
-
-      <div class="tab-panel hidden" data-panel="novel">
-        <p class="hint">
-          粘贴以下网站的文章链接，会自动识别并解析正文：
-          <br>• <b>note.com</b> / <b>tales.note.com</b> — 通过公开 API 或 <code>__NEXT_DATA__</code> 解析
-          <br>• <b>aozora.gr.jp</b>（青空文庫）— 提取正文，剥离 ruby 和注记
-          <br>• <b>mai-net.net</b> — 自动提取故事 ID 并改用 <code>act=dump</code> 端点
-          <br>如果解析失败，请截图后用「截图 OCR」。
-        </p>
-        <input type="url" id="novelUrl" placeholder="https://note.com/... 或 https://www.aozora.gr.jp/... 或 mai-net.net/..." style="width:100%">
-        <div class="row-btns">
-          <button id="btnLoadNovel" class="primary">解析链接</button>
-        </div>
-        <div id="novelInfo" class="file-info hidden"></div>
       </div>
 
       <div class="tab-panel hidden" data-panel="ocr">
@@ -2097,27 +1846,6 @@ function openLoadModal(){
       setTimeout(()=>{ if($('#status')?.textContent==='已载入推文') setStatus(''); }, 4000);
     }catch(err){
       tInfo.innerHTML = `<span style="color:#d9534f">失败：${escapeHtml(err.message)}</span>`;
-      console.error(err);
-    }
-  };
-
-  $('#btnLoadNovel').onclick=async()=>{
-    const url = $('#novelUrl').value.trim();
-    const nInfo = $('#novelInfo');
-    if(!url){ toast('请输入链接'); return; }
-    nInfo.classList.remove('hidden');
-    nInfo.innerHTML = '正在解析…';
-    try{
-      const text = await loadFromNovelSite(url);
-      if(!text || !text.trim()) throw new Error('解析结果为空');
-      nInfo.innerHTML = `已获取 ${text.length.toLocaleString()} 字符<br>正在分词渲染…`;
-      closeModal();
-      toast('正在渲染文章…', 1500);
-      await renderArticle(text);
-      setStatus('已载入文章');
-      setTimeout(()=>{ if($('#status')?.textContent==='已载入文章') setStatus(''); }, 4000);
-    }catch(err){
-      nInfo.innerHTML = `<span style="color:#d9534f">失败：${escapeHtml(err.message)}</span>`;
       console.error(err);
     }
   };
@@ -2342,7 +2070,7 @@ document.addEventListener('keydown',e=>{
 /* ================= 启动 ================= */
 applySettings(); updateVocabCount();
 loadKanjiumPitch().catch(()=>{});
-console.log('[日语阅读器] 已就绪。支持推特 / note / Tales / 青空文庫 / mai-net.net。');
+console.log('[日语阅读器] 已就绪。OCR 空格清理已启用；推文回复 v2 已接入。');
 </script>
 </body>
 </html>
