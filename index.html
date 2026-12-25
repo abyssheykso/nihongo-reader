@@ -187,7 +187,7 @@ body.vertical #readerContent p { margin:0 0 0 1.2em; }
     <article id="readerContent">
       <div class="empty-hint">
         <h2>📖 日语阅读器 · 离线 SQLite 版</h2>
-        <p>点击「载入文本」粘贴文章、上传文件、解析推特链接或 OCR 截图。</p>
+        <p>点击「载入文本」粘贴文章、上传文件、解析链接或 OCR 截图。</p>
         <p style="font-size:13px">首次载入需初始化分词器和离线词典，请耐心等待。</p>
         <button id="btnSampleEmpty" class="primary">载入示例</button>
       </div>
@@ -228,33 +228,19 @@ function renderMarkdown(text){
 }
 
 /* ================= OCR 文本清理 ================= */
-/**
- * 清理 OCR 文本：删除日文字符/标点之间的空格（OCR 常因排版在字符间插入空格）。
- * 保留换行；保留英文/数字之间的空格；保留数字与日文之间的空格。
- */
 function cleanOcrText(text){
   if(!text) return '';
   const JA = '\\u3040-\\u309F\\u30A0-\\u30FF\\u4E00-\\u9FFF々〆ヵヶ';
   const PUNCT = '、。・，．！？「」『』（）【】〔〕…‥―－〜～';
   const CH = `[${JA}${PUNCT}]`;
-
-  // 全角空格统一为半角
   let t = String(text).replace(/\u3000/g, ' ');
-
-  // 反复删除「日文字符 + 空格 + 日文字符」中间的空格，直到稳定
-  // 循环是为了处理「あ い う」这种多点连续空格的情况
   let prev;
   do{
     prev = t;
     t = t.replace(new RegExp(`(${CH})[ \\t]+(${CH})`, 'g'), '$1$2');
   }while(t !== prev);
-
-  // 清理每行首尾空白
   t = t.split('\n').map(line => line.replace(/^\s+|\s+$/g, '')).join('\n');
-
-  // 连续空行压成一个
   t = t.replace(/\n{3,}/g, '\n\n');
-
   return t;
 }
 
@@ -923,7 +909,6 @@ async function tryRenderPitch(tok, pitchEl){
   if (!reading || !query) return;
   const moras = splitMora(reading);
   if (!moras.length) return;
-  // 合并词太长时跳过音调图，避免溢出小窗
   if (moras.length > 10) return;
   const result = fetchKanjiumPitch(query, reading);
   if (!result || result.pitch === null || result.pitch === undefined) return;
@@ -1162,7 +1147,6 @@ async function loadFromTwitter(url){
   const raw = String(url||'').trim();
   if(!raw) throw new Error('请输入推特链接');
 
-  // 解析推文 ID（v2 接口只需要 id，不需要用户名）
   let id = '';
   let m = raw.match(/(?:twitter\.com|x\.com|fxtwitter\.com|fixupx\.com)\/[^\/]+\/status\/(\d+)/);
   if(m){
@@ -1173,7 +1157,6 @@ async function loadFromTwitter(url){
   }
   if(!id) throw new Error('无法解析推特链接，请确认格式为 https://x.com/用户/status/数字ID');
 
-  // v2 对话接口：返回推文、线程和排序后的回复
   const apiUrl = `https://api.fxtwitter.com/2/conversation/${id}?ranking_mode=likes`;
 
   setStatus('请求 fxtwitter v2 对话接口…');
@@ -1213,7 +1196,6 @@ async function loadFromTwitter(url){
 
   const lines = [];
 
-  // 主推文
   const author = status.author || {};
   const displayName = author.name || '';
   const screenName = author.screen_name || author.screenName || '';
@@ -1222,7 +1204,6 @@ async function loadFromTwitter(url){
   }
   if(status.text) lines.push(String(status.text).trim());
 
-  // 串推后续
   if(Array.isArray(data.thread) && data.thread.length){
     lines.push('');
     lines.push('—— 串推后续 ——');
@@ -1231,7 +1212,6 @@ async function loadFromTwitter(url){
     }
   }
 
-  // 回复列表（按点赞数排序）
   const replies = Array.isArray(data.replies) ? data.replies : (data.replies?.items || []);
   if(replies.length){
     lines.push('');
@@ -1255,6 +1235,230 @@ async function loadFromTwitter(url){
   }
 
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/* ================= 通用：带代理兜底的 fetch 文本 ================= */
+async function fetchViaProxy(url, headers = {}, timeoutMs = 12000){
+  try{
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(), timeoutMs);
+    try{
+      const res = await fetch(url, { headers, signal: controller.signal });
+      if(res.ok){
+        const ct = res.headers.get('content-type') || '';
+        return { text: await res.text(), contentType: ct, fromProxy: false };
+      }
+    }finally{ clearTimeout(timer); }
+  }catch(e){
+    console.warn('[fetchViaProxy] 直连失败，走代理', e.message);
+  }
+
+  const proxyUrl = PROXY + encodeURIComponent(url);
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), timeoutMs);
+  try{
+    const res = await fetch(proxyUrl, { signal: controller.signal });
+    if(!res.ok) throw new Error('代理 HTTP ' + res.status);
+    const wrapper = await res.json();
+    return { text: wrapper.contents || '', contentType: 'text/html', fromProxy: true };
+  }finally{ clearTimeout(timer); }
+}
+
+/* ================= note / Tales 解析 ================= */
+const NOTE_API_BASE = 'https://note.com/api/v3/notes/';
+
+function extractNoteKey(url){
+  const raw = String(url||'').trim();
+  const m = raw.match(/(?:note\.com|tales\.note\.com)\/[^\/]+\/n\/(n[0-9a-f]{10,})/i)
+        || raw.match(/\/(?:n\/)?(n[0-9a-f]{10,})/i);
+  if(m) return m[1];
+  throw new Error('无法从链接中提取 note key，请确认是 note.com 或 tales.note.com 的文章链接');
+}
+
+function extractNoteBodyFromNextData(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const script = doc.querySelector('script#__NEXT_DATA__');
+  if(!script) throw new Error('页面中没有 __NEXT_DATA__，可能不是 note/Tales 文章页');
+  let data;
+  try{ data = JSON.parse(script.textContent); }
+  catch(e){ throw new Error('__NEXT_DATA__ 解析失败：' + e.message); }
+
+  const paths = [
+    ['props','pageProps','noteData','body'],
+    ['props','pageProps','note','body'],
+    ['props','pageProps','article','body'],
+    ['props','pageProps','noteData','bodyHtml'],
+  ];
+  for(const p of paths){
+    let cur = data;
+    for(const k of p){
+      cur = cur?.[k];
+      if(cur === undefined || cur === null) break;
+    }
+    if(typeof cur === 'string' && cur.trim().length > 0){
+      return cur;
+    }
+  }
+  throw new Error('未能从 __NEXT_DATA__ 中定位正文路径');
+}
+
+function htmlToPlainText(html){
+  const doc = new DOMParser().parseFromString(String(html||''), 'text/html');
+  doc.querySelectorAll('script,style,noscript,iframe,svg,form').forEach(n=>n.remove());
+  let out = '';
+  function walk(node){
+    if(node.nodeType === 3){ out += node.nodeValue; return; }
+    if(node.nodeType !== 1) return;
+    const tag = node.tagName;
+    if(['SCRIPT','STYLE','NOSCRIPT'].includes(tag)) return;
+    if(tag === 'BR'){ out += '\n'; return; }
+    const block = ['P','DIV','LI','H1','H2','H3','H4','H5','H6','SECTION','ARTICLE','BLOCKQUOTE','TR','TD','PRE'].includes(tag);
+    if(block && out && !out.endsWith('\n')) out += '\n';
+    for(const child of node.childNodes) walk(child);
+    if(block) out += '\n';
+  }
+  if(doc.body) walk(doc.body);
+  return out.replace(/\n{3,}/g, '\n\n').replace(/[ \t]+/g, ' ').trim();
+}
+
+async function loadFromNote(url){
+  const key = extractNoteKey(url);
+  setStatus('解析 note / Tales 链接…');
+
+  // 路径 1：公开 API 端点
+  let apiError = null;
+  try{
+    const apiUrl = NOTE_API_BASE + encodeURIComponent(key);
+    const { text } = await fetchViaProxy(apiUrl, {
+      'User-Agent': 'jp-reader/1.0',
+      'Accept': 'application/json'
+    });
+    let json;
+    try{ json = JSON.parse(text); }
+    catch(e){ throw new Error('API 返回非 JSON'); }
+    const bodyHtml = json?.data?.body ?? json?.body ?? json?.note?.body;
+    if(bodyHtml && typeof bodyHtml === 'string' && bodyHtml.trim().length > 0){
+      const plain = htmlToPlainText(bodyHtml);
+      if(plain.length > 20) return plain;
+      throw new Error('API 返回的正文过短');
+    }
+    throw new Error('API 响应中未找到正文');
+  }catch(e){
+    apiError = e;
+    console.warn('[note] API 路径失败，回退到页面解析', e.message);
+  }
+
+  // 路径 2：解析页面 __NEXT_DATA__
+  try{
+    const actualPageUrl = `https://note.com/n/${encodeURIComponent(key)}`;
+    const { text: html } = await fetchViaProxy(actualPageUrl, {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      'Accept': 'text/html,application/xhtml+xml'
+    });
+    const bodyHtml = extractNoteBodyFromNextData(html);
+    const plain = htmlToPlainText(bodyHtml);
+    if(!plain || plain.length < 20) throw new Error('解析出的正文为空或过短');
+    return plain;
+  }catch(e2){
+    console.warn('[note] __NEXT_DATA__ 路径失败', e2.message);
+    throw new Error(`note 解析失败（API: ${apiError?.message || '未知'}；页面: ${e2.message}）`);
+  }
+}
+
+/* ================= 青空文庫解析 ================= */
+function extractAozoraText(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  // 正文容器：优先 div.main_text，否则 div#contents
+  const main = doc.querySelector('div.main_text')
+            || doc.querySelector('div#contents')
+            || doc.body;
+  if(!main) throw new Error('页面中没有可识别的正文容器');
+
+  let out = '';
+  function walk(node){
+    if(node.nodeType === 3){ out += node.nodeValue; return; }
+    if(node.nodeType !== 1) return;
+    const tag = node.tagName;
+    if(['SCRIPT','STYLE','NOSCRIPT'].includes(tag)) return;
+    if(tag === 'BR'){ out += '\n'; return; }
+    if(tag === 'RP' || tag === 'RT') return; // 跳过注记和音注
+    if(tag === 'RUBY'){
+      // 只取基础文本（rb 或 第一个子文本节点）
+      const rb = node.querySelector('rb');
+      if(rb){ out += rb.textContent; return; }
+      for(const child of node.childNodes){
+        if(child.nodeType === 3){ out += child.nodeValue; return; }
+        if(child.nodeType === 1 && child.tagName === 'RB'){ out += child.textContent; return; }
+      }
+      return;
+    }
+    const block = ['P','DIV','LI','H1','H2','H3','H4','H5','H6','SECTION','ARTICLE','BLOCKQUOTE','TR','TD','PRE'].includes(tag);
+    if(block && out && !out.endsWith('\n')) out += '\n';
+    for(const child of node.childNodes) walk(child);
+    if(block) out += '\n';
+  }
+  walk(main);
+
+  // 清理青空文庫的注记 ［＃...］、外字 ［＃「...」］，以及 (注) 说明
+  let text = out
+    .replace(/［＃[^］]*］/g, '')
+    .replace(/［＃「([^」]*)」[^］]*］/g, '$1')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return text;
+}
+
+async function fetchAozoraText(url){
+  const { text: html } = await fetchViaProxy(url, {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'Accept': 'text/html,application/xhtml+xml'
+  }, 15000);
+  return extractAozoraText(html);
+}
+
+async function loadFromAozora(url){
+  const raw = String(url||'').trim();
+  setStatus('解析青空文庫链接…');
+
+  // 正文页 URL 直接抓
+  if(/\/files\/[^\/]+\.html/i.test(raw)){
+    return await fetchAozoraText(raw);
+  }
+
+  // 卡片页 URL：先抓卡片页找正文链接
+  if(/\/card\d+\.html/i.test(raw)){
+    const { text: cardHtml } = await fetchViaProxy(raw, {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+    }, 15000);
+    const doc = new DOMParser().parseFromString(cardHtml, 'text/html');
+    const links = Array.from(doc.querySelectorAll('a[href*="/files/"]'))
+      .filter(a => /\.html$/.test(a.href));
+    if(!links.length) throw new Error('卡片页中未找到正文链接');
+    // 优先选文本含 "本文" 或 "読む" 或 "ダウンロード" 的链接
+    const mainLink = links.find(a => /本文|読む|ダウンロード|新字新仮名/.test(a.textContent || '')) || links[0];
+    return await fetchAozoraText(mainLink.href);
+  }
+
+  throw new Error('无法识别的青空文庫 URL（应为 /files/*.html 正文页或 /cards/*/card*.html 卡片页）');
+}
+
+/* ================= 网站类型识别 + 统一入口 ================= */
+function detectSiteType(url){
+  const u = String(url||'').trim();
+  if(!u) return 'unknown';
+  if(/(?:twitter\.com|x\.com|fxtwitter\.com|fixupx\.com)/i.test(u)) return 'twitter';
+  if(/(?:note\.com|tales\.note\.com)/i.test(u)) return 'note';
+  if(/aozora\.gr\.jp/i.test(u)) return 'aozora';
+  return 'unknown';
+}
+
+async function loadFromNovelSite(url){
+  const type = detectSiteType(url);
+  if(type === 'note') return await loadFromNote(url);
+  if(type === 'aozora') return await loadFromAozora(url);
+  if(type === 'twitter') return await loadFromTwitter(url);
+  throw new Error('暂不支持该网站。目前支持：note.com / tales.note.com、aozora.gr.jp（青空文庫）、twitter.com / x.com。其他网站请用「截图 OCR」或导出 TXT 上传。');
 }
 
 /* ================= 截图 OCR（Tesseract.js） ================= */
@@ -1286,7 +1490,6 @@ async function ocrImage(file){
 
   try{
     const { data: { text } } = await worker.recognize(file);
-    // 清理 OCR 空格（关键改动）
     return cleanOcrText(String(text || '').trim());
   }finally{}
 }
@@ -1722,6 +1925,7 @@ function openLoadModal(){
         <button class="tab active" data-tab="file">上传文件</button>
         <button class="tab" data-tab="paste">粘贴文本</button>
         <button class="tab" data-tab="twitter">推特链接</button>
+        <button class="tab" data-tab="novel">小说网站</button>
         <button class="tab" data-tab="ocr">截图 OCR</button>
       </div>
 
@@ -1757,6 +1961,20 @@ function openLoadModal(){
           <button id="btnLoadTwitter" class="primary">解析推特</button>
         </div>
         <div id="twitterInfo" class="file-info hidden"></div>
+      </div>
+
+      <div class="tab-panel hidden" data-panel="novel">
+        <p class="hint">
+          粘贴以下网站的文章链接，会自动识别并解析正文：
+          <br>• <b>note.com</b> / <b>tales.note.com</b> — 通过公开 API 或 <code>__NEXT_DATA__</code> 解析，含正文
+          <br>• <b>aozora.gr.jp</b>（青空文庫）— 直接提取 <code>div.main_text</code>，自动剥离 ruby 假名和注记
+          <br>如果解析失败，请截图后用「截图 OCR」。
+        </p>
+        <input type="url" id="novelUrl" placeholder="https://note.com/... 或 https://www.aozora.gr.jp/..." style="width:100%">
+        <div class="row-btns">
+          <button id="btnLoadNovel" class="primary">解析链接</button>
+        </div>
+        <div id="novelInfo" class="file-info hidden"></div>
       </div>
 
       <div class="tab-panel hidden" data-panel="ocr">
@@ -1846,6 +2064,27 @@ function openLoadModal(){
       setTimeout(()=>{ if($('#status')?.textContent==='已载入推文') setStatus(''); }, 4000);
     }catch(err){
       tInfo.innerHTML = `<span style="color:#d9534f">失败：${escapeHtml(err.message)}</span>`;
+      console.error(err);
+    }
+  };
+
+  $('#btnLoadNovel').onclick=async()=>{
+    const url = $('#novelUrl').value.trim();
+    const nInfo = $('#novelInfo');
+    if(!url){ toast('请输入链接'); return; }
+    nInfo.classList.remove('hidden');
+    nInfo.innerHTML = '正在解析…';
+    try{
+      const text = await loadFromNovelSite(url);
+      if(!text || !text.trim()) throw new Error('解析结果为空');
+      nInfo.innerHTML = `已获取 ${text.length.toLocaleString()} 字符<br>正在分词渲染…`;
+      closeModal();
+      toast('正在渲染文章…', 1500);
+      await renderArticle(text);
+      setStatus('已载入文章');
+      setTimeout(()=>{ if($('#status')?.textContent==='已载入文章') setStatus(''); }, 4000);
+    }catch(err){
+      nInfo.innerHTML = `<span style="color:#d9534f">失败：${escapeHtml(err.message)}</span>`;
       console.error(err);
     }
   };
@@ -2070,7 +2309,7 @@ document.addEventListener('keydown',e=>{
 /* ================= 启动 ================= */
 applySettings(); updateVocabCount();
 loadKanjiumPitch().catch(()=>{});
-console.log('[日语阅读器] 已就绪。OCR 空格清理已启用；推文回复 v2 已接入。');
+console.log('[日语阅读器] 已就绪。支持推特 / note / Tales / 青空文庫解析。');
 </script>
 </body>
 </html>
