@@ -1264,7 +1264,7 @@ async function fetchViaProxy(url, headers = {}, timeoutMs = 12000){
   }finally{ clearTimeout(timer); }
 }
 
-/* ================= note / Tales 解析 ================= */
+/* ================= note / Tales 解析（修正版） ================= */
 const NOTE_API_BASE = 'https://note.com/api/v3/notes/';
 
 function extractNoteKey(url){
@@ -1275,96 +1275,84 @@ function extractNoteKey(url){
   throw new Error('无法从链接中提取 note key，请确认是 note.com 或 tales.note.com 的文章链接');
 }
 
+/** 将 note 的 content 字段（可能是字符串或字符串数组）拼成 HTML */
+function normalizeNoteContent(content){
+  if(typeof content === 'string') return content;
+  if(Array.isArray(content)) return content.filter(x => typeof x === 'string').join('');
+  return '';
+}
+
 function extractNoteBodyFromNextData(html){
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const script = doc.querySelector('script#__NEXT_DATA__');
-  if(!script) throw new Error('页面中没有 __NEXT_DATA__，可能不是 note/Tales 文章页');
+  if(!script) throw new Error('页面中没有 __NEXT_DATA__');
+
   let data;
   try{ data = JSON.parse(script.textContent); }
-  catch(e){ throw new Error('__NEXT_DATA__ 解析失败：' + e.message); }
+  catch(e){ throw new Error('__NEXT_DATA__ JSON 解析失败'); }
 
-  const paths = [
-    ['props','pageProps','noteData','body'],
-    ['props','pageProps','note','body'],
-    ['props','pageProps','article','body'],
-    ['props','pageProps','noteData','bodyHtml'],
-  ];
-  for(const p of paths){
-    let cur = data;
-    for(const k of p){
-      cur = cur?.[k];
-      if(cur === undefined || cur === null) break;
-    }
-    if(typeof cur === 'string' && cur.trim().length > 0){
-      return cur;
-    }
-  }
-  throw new Error('未能从 __NEXT_DATA__ 中定位正文路径');
-}
+  const noteData = data?.props?.pageProps?.noteData;
+  if(!noteData) throw new Error('未找到 noteData 节点');
 
-function htmlToPlainText(html){
-  const doc = new DOMParser().parseFromString(String(html||''), 'text/html');
-  doc.querySelectorAll('script,style,noscript,iframe,svg,form').forEach(n=>n.remove());
-  let out = '';
-  function walk(node){
-    if(node.nodeType === 3){ out += node.nodeValue; return; }
-    if(node.nodeType !== 1) return;
-    const tag = node.tagName;
-    if(['SCRIPT','STYLE','NOSCRIPT'].includes(tag)) return;
-    if(tag === 'BR'){ out += '\n'; return; }
-    const block = ['P','DIV','LI','H1','H2','H3','H4','H5','H6','SECTION','ARTICLE','BLOCKQUOTE','TR','TD','PRE'].includes(tag);
-    if(block && out && !out.endsWith('\n')) out += '\n';
-    for(const child of node.childNodes) walk(child);
-    if(block) out += '\n';
-  }
-  if(doc.body) walk(doc.body);
-  return out.replace(/\n{3,}/g, '\n\n').replace(/[ \t]+/g, ' ').trim();
+  // 关键：正文在 content 字段，而不是 body[reference:3]
+  const bodyHtml = normalizeNoteContent(noteData.content);
+  if(bodyHtml && bodyHtml.trim().length > 0) return bodyHtml;
+
+  // 兼容备选路径
+  const alt = noteData.body || noteData.bodyHtml;
+  if(typeof alt === 'string' && alt.trim()) return alt;
+
+  throw new Error('noteData 中未找到 content / body 字段');
 }
 
 async function loadFromNote(url){
   const key = extractNoteKey(url);
   setStatus('解析 note / Tales 链接…');
 
-  // 路径 1：公开 API 端点
+  // 路径 1：公开 API（返回 JSON，body 字段为 HTML）
   let apiError = null;
   try{
     const apiUrl = NOTE_API_BASE + encodeURIComponent(key);
     const { text } = await fetchViaProxy(apiUrl, {
-      'User-Agent': 'jp-reader/1.0',
-      'Accept': 'application/json'
-    });
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      'Accept': 'application/json, text/plain, */*'
+    }, 15000);
+
     let json;
     try{ json = JSON.parse(text); }
-    catch(e){ throw new Error('API 返回非 JSON'); }
-    const bodyHtml = json?.data?.body ?? json?.body ?? json?.note?.body;
-    if(bodyHtml && typeof bodyHtml === 'string' && bodyHtml.trim().length > 0){
-      const plain = htmlToPlainText(bodyHtml);
-      if(plain.length > 20) return plain;
-      throw new Error('API 返回的正文过短');
+    catch(e){ throw new Error('API 返回非 JSON，可能被代理截断'); }
+
+    // note API 的正文可能在 data.body 或 data.note.body 等位置
+    const bodyHtml = json?.data?.body
+                  || json?.data?.note?.body
+                  || json?.body
+                  || json?.note?.body;
+
+    if(bodyHtml && typeof bodyHtml === 'string' && bodyHtml.trim().length > 20){
+      return htmlToPlainText(bodyHtml);
     }
-    throw new Error('API 响应中未找到正文');
+    throw new Error('API 响应中未找到有效的 body HTML');
   }catch(e){
     apiError = e;
-    console.warn('[note] API 路径失败，回退到页面解析', e.message);
+    console.warn('[note] API 路径失败，回退到 __NEXT_DATA__', e.message);
   }
 
-  // 路径 2：解析页面 __NEXT_DATA__
+  // 路径 2：解析页面 HTML 中的 __NEXT_DATA__
   try{
-    const actualPageUrl = `https://note.com/n/${encodeURIComponent(key)}`;
-    const { text: html } = await fetchViaProxy(actualPageUrl, {
+    const pageUrl = `https://note.com/n/${encodeURIComponent(key)}`;
+    const { text: html } = await fetchViaProxy(pageUrl, {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       'Accept': 'text/html,application/xhtml+xml'
-    });
+    }, 15000);
+
     const bodyHtml = extractNoteBodyFromNextData(html);
     const plain = htmlToPlainText(bodyHtml);
-    if(!plain || plain.length < 20) throw new Error('解析出的正文为空或过短');
+    if(!plain || plain.length < 20) throw new Error('解析出的正文过短');
     return plain;
   }catch(e2){
-    console.warn('[note] __NEXT_DATA__ 路径失败', e2.message);
     throw new Error(`note 解析失败（API: ${apiError?.message || '未知'}；页面: ${e2.message}）`);
   }
 }
-
 /* ================= 青空文庫解析 ================= */
 function extractAozoraText(html){
   const doc = new DOMParser().parseFromString(html, 'text/html');
