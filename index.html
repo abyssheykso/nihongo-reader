@@ -644,7 +644,7 @@ async function fetchLocalDefinition(word, surface){
 }
 
 /* ================= 在线词典 ================= */
-const PROXY = 'https://api.allorigins.win/get?url=';
+const PROXY = 'https://reader-proxy.matsuoniwa.workers.dev?url=';
 
 async function fetchWiktionary(word){
   const controller = new AbortController(); const timer = setTimeout(()=>controller.abort(), 5000);
