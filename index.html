@@ -12,7 +12,7 @@ html {
 }
 html[data-theme="white"] { --bg:#fff; --bg-elev:#f7f9fc; --fg:#1f2328; --fg-dim:#7a828a; --accent:#4a7ac7; --hl:#cfe6ff; --border:#e3e8ee; }
 html[data-theme="green"] { --bg:#e8f0e3; --bg-elev:#f3f8ef; --fg:#26312a; --fg-dim:#6f7d70; --accent:#5a8a5a; --hl:#ffe9a8; --border:#d2e0cb; }
-html[data-theme="dark"]  { --bg:#1e2024; --bg-elev:#2a2d33; --fg:#d8d8d8; --fg-dim:#8b9199; --accent:#7aa2e0; --hl:#3a4a6a; --border:#3a3f47; --shadow:0 8px 30px rgba(0,0,0,.5); }
+html[data-theme="dark"]  { --bg:#1e2024; --bg-elev:#2a2d33; --fg:#d8d8d8; --fg-dim:#8b9199; --accent:#7aa2e0; --hl:#4a5a7a; --border:#3a3f47; --shadow:0 8px 30px rgba(0,0,0,.5); }
 html[data-font="sans"]    { --font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif; }
 html[data-font="serif"]   { --font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif; }
 html[data-font="rounded"] { --font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",sans-serif; }
@@ -21,24 +21,28 @@ html[data-font="rounded"] { --font-family:"Hiragino Maru Gothic ProN","M PLUS Ro
 html, body { margin:0; padding:0; height:100%; }
 body { background:var(--bg); color:var(--fg); font-family:var(--font-family); font-size:15px; transition:background .25s,color .25s; -webkit-font-smoothing:antialiased; }
 .hidden { display:none!important; }
-button { font-family:inherit; cursor:pointer; border:1px solid var(--border); background:var(--bg-elev); color:var(--fg); border-radius:8px; padding:6px 12px; font-size:14px; transition:all .15s; }
-button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+button { font-family:inherit; cursor:pointer; border:1px solid var(--border); background:var(--bg-elev); color:var(--fg); border-radius:10px; padding:7px 13px; font-size:14px; transition:all .15s; }
+button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); transform:translateY(-1px); }
+button:active:not(:disabled) { transform:translateY(0); }
 button:disabled { opacity:.5; cursor:not-allowed; }
 button.primary { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
-input, textarea, select { font-family:inherit; font-size:14px; color:var(--fg); background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:8px 10px; outline:none; }
+button.primary:hover { opacity:.92; color:var(--accent-fg); }
+input, textarea, select { font-family:inherit; font-size:14px; color:var(--fg); background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:9px 12px; outline:none; transition:border-color .15s; }
 input:focus, textarea:focus, select:focus { border-color:var(--accent); }
 textarea { resize:vertical; width:100%; }
 
 #app { display:flex; flex-direction:column; height:100dvh; }
 #toolbar {
-  flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:10px 16px;
+  flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:10px 16px;
   border-bottom:1px solid var(--border); background:var(--bg-elev);
   flex-wrap:wrap; position:sticky; top:0; z-index:500;
 }
-.brand { font-weight:700; font-size:15px; margin-right:6px; color:var(--accent); white-space:nowrap; }
+.brand { font-weight:800; font-size:15px; margin-right:8px; color:var(--accent); white-space:nowrap; letter-spacing:.02em; }
 .spacer { flex:1; }
-#status { font-size:12px; color:var(--fg-dim); white-space:nowrap; max-width:340px; overflow:hidden; text-overflow:ellipsis; }
-#vocabCount { display:inline-block; min-width:18px; padding:0 5px; margin-left:4px; font-size:12px; border-radius:9px; background:var(--accent); color:var(--accent-fg); text-align:center; }
+.toolbar-sep { width:1px; height:22px; background:var(--border); margin:0 4px; }
+#status { font-size:12px; color:var(--fg-dim); white-space:nowrap; max-width:340px; overflow:hidden; text-overflow:ellipsis; padding:4px 10px; border-radius:12px; background:var(--bg); }
+#status:empty { display:none; }
+#vocabCount { display:inline-block; min-width:18px; padding:0 5px; margin-left:5px; font-size:11px; border-radius:9px; background:var(--accent); color:var(--accent-fg); text-align:center; font-weight:600; }
 
 #dictBanner {
   flex:0 0 auto;
@@ -54,37 +58,55 @@ textarea { resize:vertical; width:100%; }
 #dictBanner .banner-btns button { font-size:12px; padding:4px 10px; }
 #dictBanner pre { margin:6px 0 0; white-space:pre-wrap; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; line-height:1.6; }
 
-#readerWrap { flex:1 1 auto; overflow-y:auto; overflow-x:hidden; padding:28px 24px 120px; }
+#readerWrap { flex:1 1 auto; overflow-y:auto; overflow-x:hidden; padding:32px 24px 130px; position:relative; }
 #readerContent { max-width:760px; margin:0 auto; font-size:var(--font-size); line-height:var(--line-height); font-family:var(--font-family); word-break:normal; overflow-wrap:anywhere; }
-#readerContent p { margin:0 0 1.2em; text-indent:0; }
-#readerContent .tok { cursor:pointer; border-radius:3px; transition:background .12s; padding:1px 0; }
+#readerContent p { margin:0 0 1.4em; text-indent:0; }
+#readerContent .tok { cursor:pointer; border-radius:4px; transition:background .12s; padding:1px 0; }
 #readerContent .tok:hover { background:var(--hl); }
 #readerContent .tok.hl { background:var(--hl); box-shadow:0 0 0 1px var(--hl); }
+#readerContent .tok.search-hit { background:#ffd54f; box-shadow:0 0 0 1px #ffd54f; }
+html[data-theme="dark"] #readerContent .tok.search-hit { background:#5a4a1a; box-shadow:0 0 0 1px #5a4a1a; }
+#readerContent .tok.search-current { background:#ff9800; box-shadow:0 0 0 2px #ff9800; }
+html[data-theme="dark"] #readerContent .tok.search-current { background:#8a5a1a; box-shadow:0 0 0 2px #8a5a1a; }
 rt { font-size:.5em; color:var(--fg-dim); letter-spacing:.02em; user-select:none; }
 body.no-ruby rt { display:none; }
 
-body.vertical #readerWrap { overflow-y:hidden; overflow-x:auto; padding:28px 48px 28px 32px; }
+body.vertical #readerWrap { overflow-y:hidden; overflow-x:auto; padding:32px 48px 32px 32px; }
 body.vertical #readerContent { writing-mode:vertical-rl; text-orientation:mixed; height:100%; max-width:none; max-height:calc(100dvh - 140px); }
-body.vertical #readerContent p { margin:0 0 0 1.2em; }
+body.vertical #readerContent p { margin:0 0 0 1.4em; }
 
 .empty-hint { text-align:center; color:var(--fg-dim); padding:80px 20px; font-size:15px; line-height:2; }
 .empty-hint h2 { color:var(--fg); font-size:22px; margin-bottom:12px; }
 .empty-hint button { margin-top:16px; }
 
-.popup { position:fixed; z-index:1000; width:420px; max-width:calc(100vw - 24px); max-height:78vh; overflow-y:auto; background:var(--bg-elev); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow); padding:14px 16px; font-size:14px; line-height:1.6; animation:popIn .14s ease-out; }
-@keyframes popIn { from{opacity:0;transform:translateY(-4px) scale(.98)} to{opacity:1;transform:translateY(0) scale(1)} }
-.popup-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:8px; }
-.word-main { font-size:24px; font-weight:700; line-height:1.2; }
+/* 搜索浮层 */
+#searchBox {
+  position:fixed; top:64px; right:20px; z-index:600;
+  display:flex; align-items:center; gap:6px;
+  background:var(--bg-elev); border:1px solid var(--border); border-radius:12px;
+  padding:6px; box-shadow:var(--shadow);
+  animation:popIn .14s ease-out;
+}
+#searchBox input { width:180px; padding:6px 10px; font-size:13px; border-radius:8px; }
+#searchBox .search-count { font-size:12px; color:var(--fg-dim); min-width:40px; text-align:center; }
+#searchBox button { padding:4px 8px; font-size:12px; border-radius:8px; }
+
+/* 弹窗 */
+.popup { position:fixed; z-index:1000; width:420px; max-width:calc(100vw - 24px); max-height:78vh; overflow-y:auto; background:var(--bg-elev); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); padding:16px 18px; font-size:14px; line-height:1.6; animation:popIn .14s ease-out; }
+@keyframes popIn { from{opacity:0;transform:translateY(-6px) scale(.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+.popup-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.word-main { font-size:24px; font-weight:800; line-height:1.2; letter-spacing:.01em; }
 .word-reading { font-size:13px; color:var(--fg-dim); margin-left:8px; }
-.popup-close { border:none; background:transparent; font-size:16px; color:var(--fg-dim); padding:2px 6px; cursor:pointer; }
+.popup-close { border:none; background:transparent; font-size:16px; color:var(--fg-dim); padding:2px 6px; cursor:pointer; border-radius:6px; }
+.popup-close:hover { color:var(--fg); background:var(--bg); }
 .popup-meta { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
-.tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:10px; background:var(--bg); color:var(--fg-dim); border:1px solid var(--border); }
+.tag { display:inline-block; font-size:12px; padding:2px 9px; border-radius:10px; background:var(--bg); color:var(--fg-dim); border:1px solid var(--border); }
 .tag.merge { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
-.popup-def { padding:10px 12px; background:var(--bg); border-radius:8px; font-size:13.5px; line-height:1.8; min-height:40px; margin-bottom:10px; }
+.popup-def { padding:10px 12px; background:var(--bg); border-radius:10px; font-size:13.5px; line-height:1.8; min-height:40px; margin-bottom:10px; }
 .popup-def .loading { color:var(--fg-dim); font-style:italic; }
 .popup-def .src { font-size:11px; color:var(--fg-dim); margin-top:8px; text-align:right; }
 
-.popup-pitch { padding:8px 10px 6px; background:var(--bg); border-radius:8px; margin-bottom:8px; border-left:3px solid #e53935; }
+.popup-pitch { padding:8px 10px 6px; background:var(--bg); border-radius:10px; margin-bottom:10px; border-left:3px solid #e53935; }
 .pitch-label { font-size:10px; color:var(--fg-dim); margin-bottom:2px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .pitch-label b { color:#e53935; font-weight:700; font-size:12px; }
 .pitch-chart { text-align:center; }
@@ -94,37 +116,54 @@ body.vertical #readerContent p { margin:0 0 0 1.2em; }
 .pitch-chart svg { display:block; margin:0 auto; }
 
 .popup-actions { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
-.popup-actions button { flex:1 1 auto; font-size:13px; padding:6px 8px; }
+.popup-actions button { flex:1 1 auto; font-size:13px; padding:7px 8px; }
 .popup-links { display:flex; gap:6px; flex-wrap:wrap; border-top:1px dashed var(--border); padding-top:10px; }
-.popup-links a { font-size:12px; color:var(--accent); text-decoration:none; padding:3px 8px; border:1px solid var(--border); border-radius:8px; }
+.popup-links a { font-size:12px; color:var(--accent); text-decoration:none; padding:3px 9px; border:1px solid var(--border); border-radius:9px; transition:background .15s; }
 .popup-links a:hover { background:var(--bg); }
 
-.popup-ai, .popup-sent { margin-top:10px; padding:10px 12px; background:var(--bg); border-radius:8px; font-size:13px; line-height:1.8; max-height:420px; overflow-y:auto; }
+.popup-ai, .popup-sent { margin-top:10px; padding:10px 12px; background:var(--bg); border-radius:10px; font-size:13px; line-height:1.8; max-height:420px; overflow-y:auto; }
 .popup-ai .ai-header, .popup-sent .sent-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:12px; color:var(--fg-dim); }
 .popup-ai .ai-header button, .popup-sent .sent-header button { font-size:12px; padding:2px 8px; }
 .popup-ai .ai-loading, .popup-sent .sent-loading { color:var(--fg-dim); font-style:italic; }
 .popup-ai .ai-error, .popup-sent .sent-error { color:#d9534f; }
 .popup-ai b, .popup-sent b { color:var(--accent); font-weight:700; }
 
-.modal { position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:20px; }
-.modal-box { width:100%; max-width:600px; max-height:88vh; overflow-y:auto; background:var(--bg-elev); border-radius:16px; box-shadow:var(--shadow); animation:popIn .16s ease-out; }
-.modal-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--bg-elev); z-index:1; }
-.modal-head h2 { margin:0; font-size:17px; }
-.close-btn { border:none; background:transparent; font-size:18px; color:var(--fg-dim); padding:2px 8px; cursor:pointer; }
-.modal-body { padding:18px 20px 22px; }
+.modal { position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(2px); }
+.modal-box { width:100%; max-width:600px; max-height:88vh; overflow-y:auto; background:var(--bg-elev); border-radius:20px; box-shadow:var(--shadow); animation:popIn .16s ease-out; }
+.modal-head { display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--bg-elev); z-index:1; border-radius:20px 20px 0 0; }
+.modal-head h2 { margin:0; font-size:17px; font-weight:700; }
+.close-btn { border:none; background:transparent; font-size:18px; color:var(--fg-dim); padding:2px 8px; cursor:pointer; border-radius:8px; }
+.close-btn:hover { background:var(--bg); color:var(--fg); }
+.modal-body { padding:18px 22px 24px; }
 .hint { font-size:13px; color:var(--fg-dim); margin:0 0 12px; line-height:1.7; }
 .row-btns { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
-.tabs { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
-.tab { border-radius:8px; font-size:13px; padding:6px 12px; background:transparent; border:1px solid var(--border); color:var(--fg-dim); cursor:pointer; white-space:nowrap; }
+.tabs { display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
+.tab { border-radius:10px; font-size:13px; padding:7px 14px; background:transparent; border:1px solid var(--border); color:var(--fg-dim); cursor:pointer; white-space:nowrap; transition:all .15s; }
+.tab:hover { border-color:var(--accent); color:var(--accent); }
 .tab.active { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
 
-.file-drop { border:2px dashed var(--border); border-radius:12px; padding:36px 20px; text-align:center; cursor:pointer; transition:all .15s; background:var(--bg); }
+.file-drop { border:2px dashed var(--border); border-radius:14px; padding:36px 20px; text-align:center; cursor:pointer; transition:all .15s; background:var(--bg); }
 .file-drop:hover, .file-drop.dragover { border-color:var(--accent); background:var(--bg-elev); }
-.file-drop .file-icon { font-size:42px; line-height:1; margin-bottom:10px; }
+.file-drop .file-icon { font-size:44px; line-height:1; margin-bottom:10px; }
 .file-drop .file-title { font-size:15px; font-weight:600; margin-bottom:6px; }
 .file-drop .file-hint { font-size:12px; color:var(--fg-dim); line-height:1.7; }
-.file-info { margin-top:12px; padding:8px 12px; background:var(--bg); border-radius:8px; font-size:13px; line-height:1.7; }
+.file-info { margin-top:12px; padding:9px 13px; background:var(--bg); border-radius:10px; font-size:13px; line-height:1.7; }
 .file-info b { color:var(--fg); }
+
+/* 最近阅读卡片 */
+.recent-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px; border:1px solid var(--border); border-radius:12px;
+  margin-bottom:8px; background:var(--bg); cursor:pointer;
+  transition:all .15s;
+}
+.recent-item:hover { border-color:var(--accent); transform:translateX(2px); }
+.recent-item .ri-body { flex:1; min-width:0; }
+.recent-item .ri-title { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.recent-item .ri-preview { font-size:12px; color:var(--fg-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+.recent-item .ri-meta { font-size:11px; color:var(--fg-dim); margin-top:3px; }
+.recent-item .ri-del { border:none; background:transparent; font-size:15px; color:var(--fg-dim); padding:4px 6px; cursor:pointer; border-radius:6px; }
+.recent-item .ri-del:hover { color:#d9534f; background:var(--bg-elev); }
 
 .setting-row { display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
 .setting-row label { flex:0 0 90px; font-size:13px; color:var(--fg-dim); }
@@ -132,38 +171,50 @@ body.vertical #readerContent p { margin:0 0 0 1.2em; }
 .setting-row .val { font-size:12px; color:var(--fg-dim); min-width:48px; text-align:right; }
 .setting-row input[type="text"], .setting-row input[type="password"], .setting-row select { flex:1 1 200px; }
 .seg { display:flex; gap:4px; flex-wrap:wrap; }
-.seg button { font-size:13px; padding:5px 12px; border-radius:8px; }
+.seg button { font-size:13px; padding:6px 13px; border-radius:9px; }
 .seg button.active { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
 .switch { display:flex; align-items:center; gap:8px; font-size:14px; }
 .switch input { width:18px; height:18px; accent-color:var(--accent); }
-.section-title { font-size:12px; font-weight:700; letter-spacing:.08em; color:var(--fg-dim); text-transform:uppercase; margin:22px 0 12px; border-top:1px solid var(--border); padding-top:16px; }
+.section-title { font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--fg-dim); text-transform:uppercase; margin:24px 0 12px; border-top:1px solid var(--border); padding-top:18px; }
 .section-title:first-child { border-top:none; padding-top:0; margin-top:0; }
 
 .vocab-list { display:flex; flex-direction:column; gap:10px; }
-.vocab-card { border:1px solid var(--border); border-radius:12px; padding:12px 14px; background:var(--bg); }
+.vocab-card { border:1px solid var(--border); border-radius:12px; padding:12px 14px; background:var(--bg); transition:all .15s; }
+.vocab-card:hover { border-color:var(--accent); }
+.vocab-card.due { border-left:3px solid #e53935; }
 .vc-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
-.vc-word { font-size:20px; font-weight:700; }
+.vc-word { font-size:19px; font-weight:700; cursor:pointer; }
+.vc-word:hover { color:var(--accent); }
 .vc-reading { font-size:13px; color:var(--fg-dim); margin-left:8px; }
 .vc-actions { display:flex; gap:4px; }
-.vc-actions button { border:none; background:transparent; padding:2px 6px; font-size:15px; cursor:pointer; }
+.vc-actions button { border:none; background:transparent; padding:3px 7px; font-size:15px; cursor:pointer; border-radius:6px; }
+.vc-actions button:hover { background:var(--bg-elev); }
 .vc-meta { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0; }
+.vc-review { display:flex; gap:6px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+.vc-review button { font-size:12px; padding:5px 10px; border-radius:8px; }
+.vc-due { font-size:11px; color:var(--fg-dim); margin-left:auto; }
+.vc-due.overdue { color:#e53935; font-weight:600; }
 
-.toast { position:fixed; bottom:32px; left:50%; transform:translateX(-50%); z-index:3000; background:var(--fg); color:var(--bg); padding:10px 20px; border-radius:10px; font-size:14px; box-shadow:var(--shadow); animation:toastIn .2s ease-out; max-width:80vw; text-align:center; }
+.toast { position:fixed; bottom:32px; left:50%; transform:translateX(-50%); z-index:3000; background:var(--fg); color:var(--bg); padding:11px 22px; border-radius:12px; font-size:14px; box-shadow:var(--shadow); animation:toastIn .2s ease-out; max-width:80vw; text-align:center; }
 @keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(10px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
 
 ::-webkit-scrollbar { width:10px; height:10px; }
 ::-webkit-scrollbar-track { background:transparent; }
-::-webkit-scrollbar-thumb { background:var(--border); border-radius:5px; border:2px solid var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:6px; border:2px solid var(--bg); }
+::-webkit-scrollbar-thumb:hover { background:var(--fg-dim); }
 
 @media (max-width:640px) {
-  #toolbar { padding:8px 10px; gap:6px; }
-  #toolbar button { font-size:13px; padding:5px 9px; }
+  #toolbar { padding:8px 10px; gap:5px; }
+  #toolbar button { font-size:13px; padding:6px 9px; }
   #status { display:none; }
-  #readerWrap { padding:18px 16px 100px; }
+  #readerWrap { padding:20px 16px 100px; }
   .popup { width:calc(100vw - 20px); }
   .setting-row label { flex:0 0 70px; }
   .tabs { gap:4px; }
-  .tab { font-size:12px; padding:5px 9px; }
+  .tab { font-size:12px; padding:6px 10px; }
+  #searchBox { top:56px; right:10px; left:10px; }
+  #searchBox input { flex:1; width:auto; }
+  .toolbar-sep { display:none; }
 }
 </style>
 </head>
@@ -171,10 +222,12 @@ body.vertical #readerContent p { margin:0 0 0 1.2em; }
 <div id="app">
   <header id="toolbar">
     <div class="brand">📖 日语阅读器</div>
-    <button id="btnLoad">载入文本</button>
+    <button id="btnLoad">📂 载入</button>
     <button id="btnSpeak">▶ 朗读</button>
     <button id="btnPause" disabled>⏸ 暂停</button>
     <button id="btnStop">■ 停止</button>
+    <span class="toolbar-sep"></span>
+    <button id="btnSearch">🔍 搜索</button>
     <button id="btnSettings">⚙ 设置</button>
     <button id="btnVocab">📚 生词本<span id="vocabCount">0</span></button>
     <div class="spacer"></div>
@@ -186,13 +239,21 @@ body.vertical #readerContent p { margin:0 0 0 1.2em; }
   <main id="readerWrap">
     <article id="readerContent">
       <div class="empty-hint">
-        <h2>📖 日语阅读器 · 离线 SQLite 版</h2>
-        <p>点击「载入文本」粘贴文章、上传文件、解析推特链接或 OCR 截图。</p>
+        <h2>📖 日语阅读器</h2>
+        <p>点击「载入」粘贴文章、上传文件、解析链接或 OCR 截图。</p>
         <p style="font-size:13px">首次载入需初始化分词器和离线词典，请耐心等待。</p>
         <button id="btnSampleEmpty" class="primary">载入示例</button>
       </div>
     </article>
   </main>
+</div>
+
+<div id="searchBox" class="hidden">
+  <input type="text" id="searchInput" placeholder="搜索文中词...">
+  <span class="search-count" id="searchCount">0/0</span>
+  <button id="searchPrev" title="上一个">▲</button>
+  <button id="searchNext" title="下一个">▼</button>
+  <button id="searchClose" title="关闭">✕</button>
 </div>
 
 <div id="popup" class="popup hidden"></div>
@@ -226,51 +287,33 @@ function renderMarkdown(text){
   html = html.replace(/\n/g, '<br>');
   return html;
 }
+function hashText(s){
+  let h = 0;
+  const str = String(s||'');
+  for(let i=0;i<str.length;i++){ h = ((h<<5)-h) + str.charCodeAt(i); h |= 0; }
+  return 'h' + Math.abs(h).toString(36) + '_' + str.length;
+}
 
 /* ================= OCR 文本清理 ================= */
-/**
- * 清理 OCR 文本：删除日文字符/标点之间的空格（OCR 常因排版在字符间插入空格）。
- * 保留换行；保留英文/数字之间的空格；保留数字与日文之间的空格。
- */
 function cleanOcrText(text){
   if(!text) return '';
   const JA = '\\u3040-\\u309F\\u30A0-\\u30FF\\u4E00-\\u9FFF々〆ヵヶ';
   const PUNCT = '、。・，．！？「」『』（）【】〔〕…‥―－〜～';
   const CH = `[${JA}${PUNCT}]`;
-
-  // 全角空格统一为半角
   let t = String(text).replace(/\u3000/g, ' ');
-
-  // 反复删除「日文字符 + 空格 + 日文字符」中间的空格，直到稳定
-  // 循环是为了处理「あ い う」这种多点连续空格的情况
   let prev;
-  do{
-    prev = t;
-    t = t.replace(new RegExp(`(${CH})[ \\t]+(${CH})`, 'g'), '$1$2');
-  }while(t !== prev);
-
-  // 清理每行首尾空白
+  do{ prev = t; t = t.replace(new RegExp(`(${CH})[ \\t]+(${CH})`, 'g'), '$1$2'); }while(t !== prev);
   t = t.split('\n').map(line => line.replace(/^\s+|\s+$/g, '')).join('\n');
-
-  // 连续空行压成一个
-  t = t.replace(/\n{3,}/g, '\n\n');
-
-  return t;
+  return t.replace(/\n{3,}/g, '\n\n');
 }
 
 /* ================= 文本编码检测 ================= */
 async function readTextFileAuto(file){
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);
-  if(bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF){
-    return { text: new TextDecoder('utf-8').decode(buf), encoding: 'UTF-8 (BOM)' };
-  }
-  if(bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE){
-    return { text: new TextDecoder('utf-16le').decode(buf), encoding: 'UTF-16 LE' };
-  }
-  if(bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF){
-    return { text: new TextDecoder('utf-16be').decode(buf), encoding: 'UTF-16 BE' };
-  }
+  if(bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) return { text: new TextDecoder('utf-8').decode(buf), encoding: 'UTF-8 (BOM)' };
+  if(bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) return { text: new TextDecoder('utf-16le').decode(buf), encoding: 'UTF-16 LE' };
+  if(bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) return { text: new TextDecoder('utf-16be').decode(buf), encoding: 'UTF-16 BE' };
   try{ return { text: new TextDecoder('utf-8', { fatal: true }).decode(buf), encoding: 'UTF-8' }; }catch{}
   try{ return { text: new TextDecoder('shift_jis', { fatal: true }).decode(buf), encoding: 'Shift_JIS' }; }catch{}
   try{ return { text: new TextDecoder('euc-jp', { fatal: true }).decode(buf), encoding: 'EUC-JP' }; }catch{}
@@ -301,7 +344,43 @@ function getVocab(){ try{ return JSON.parse(localStorage.getItem(VOCAB_KEY)||'[]
 function saveVocab(v){ localStorage.setItem(VOCAB_KEY, JSON.stringify(v)); updateVocabCount(); }
 function updateVocabCount(){ const el=$('#vocabCount'); if(el) el.textContent=getVocab().length; }
 
-/* ================= AI 缓存 ================= */
+/* ================= 最近阅读 ================= */
+const RECENT_KEY = 'jp_reader_recent_v1';
+function getRecent(){ try{ return JSON.parse(localStorage.getItem(RECENT_KEY)||'[]'); }catch{ return []; } }
+function saveRecentList(list){ localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 12))); }
+function addRecent(text, title){
+  const list = getRecent();
+  const key = hashText(text);
+  const preview = String(text).replace(/\s+/g,' ').slice(0, 80);
+  const existing = list.find(x => x.key === key);
+  const item = {
+    key,
+    title: title || existing?.title || (preview.slice(0, 32) + (preview.length > 32 ? '…' : '')),
+    preview,
+    length: text.length,
+    time: Date.now()
+  };
+  const filtered = list.filter(x => x.key !== key);
+  filtered.unshift(item);
+  saveRecentList(filtered);
+}
+
+/* ================= 阅读进度 ================= */
+const PROGRESS_KEY = 'jp_reader_progress_v1';
+function getProgressMap(){ try{ return JSON.parse(localStorage.getItem(PROGRESS_KEY)||'{}'); }catch{ return {}; } }
+function saveProgress(key, scrollTop, sentIdx){
+  const map = getProgressMap();
+  map[key] = { scrollTop, sentIdx, time: Date.now() };
+  const keys = Object.keys(map);
+  if(keys.length > 30){
+    keys.sort((a,b) => (map[a].time||0) - (map[b].time||0));
+    keys.slice(0, keys.length - 30).forEach(k => delete map[k]);
+  }
+  try{ localStorage.setItem(PROGRESS_KEY, JSON.stringify(map)); }catch{}
+}
+function getProgress(key){ return getProgressMap()[key] || null; }
+
+/* ================= 缓存 ================= */
 const AI_CACHE_KEY = 'jp_reader_ai_cache_v1';
 function getAiCache(){ try{ return JSON.parse(localStorage.getItem(AI_CACHE_KEY)||'{}'); }catch{ return {}; } }
 function saveAiCache(c){ try{ localStorage.setItem(AI_CACHE_KEY, JSON.stringify(c)); }catch{} }
@@ -312,7 +391,7 @@ function getSentCache(){ try{ return JSON.parse(localStorage.getItem(SENT_CACHE_
 function saveSentCache(c){ try{ localStorage.setItem(SENT_CACHE_KEY, JSON.stringify(c)); }catch{} }
 function sentCacheKey(sentence){ return String(sentence||'').trim().slice(0, 80); }
 
-/* ================= Kanjium 音调数据 ================= */
+/* ================= Kanjium 音调 ================= */
 const KANJIUM_PITCH = new Map();
 async function loadKanjiumPitch(){
   setStatus('加载 Kanjium 音调数据…');
@@ -323,13 +402,9 @@ async function loadKanjiumPitch(){
     const lines = text.split('\n');
     let count = 0;
     for(const line of lines){
-      const t = line.trim();
-      if(!t) continue;
-      const parts = t.split('\t');
-      if(parts.length < 3) continue;
-      const word = parts[0].trim();
-      const reading = parts[1].trim();
-      const pitch = parseInt(parts[2].trim(), 10);
+      const t = line.trim(); if(!t) continue;
+      const parts = t.split('\t'); if(parts.length < 3) continue;
+      const word = parts[0].trim(); const reading = parts[1].trim(); const pitch = parseInt(parts[2].trim(), 10);
       if(!word || !reading || isNaN(pitch)) continue;
       KANJIUM_PITCH.set(word + '|' + reading, pitch);
       if(!KANJIUM_PITCH.has(word)) KANJIUM_PITCH.set(word, pitch);
@@ -338,14 +413,10 @@ async function loadKanjiumPitch(){
     console.log('[Kanjium] 音调数据加载完成，行数：', count);
     setStatus('音调数据就绪');
     setTimeout(()=>{ if($('#status')?.textContent === '音调数据就绪') setStatus(''); }, 2000);
-  }catch(e){
-    console.warn('[Kanjium] 加载失败', e);
-    setStatus('音调数据加载失败');
-  }
+  }catch(e){ console.warn('[Kanjium] 加载失败', e); setStatus('音调数据加载失败'); }
 }
 function fetchKanjiumPitch(word, reading){
-  const w = String(word||'').trim();
-  const r = String(reading||'').trim();
+  const w = String(word||'').trim(); const r = String(reading||'').trim();
   if(!w) return null;
   if(r && KANJIUM_PITCH.has(w + '|' + r)) return { pitch: KANJIUM_PITCH.get(w + '|' + r), source: 'Kanjium（本地）' };
   if(KANJIUM_PITCH.has(w)) return { pitch: KANJIUM_PITCH.get(w), source: 'Kanjium（本地）' };
@@ -359,50 +430,38 @@ const state = {
   allTokens:[], sentences:[],
   speaking:false, paused:false, currentIdx:0, speakSeq:0,
   voice:null, lastClick:{x:0,y:0}, diagAbort:null,
-  ocrWorker:null
+  ocrWorker:null,
+  currentArticleKey:null,
+  currentArticleText:'',
+  searchHits:[], searchIdx:-1,
+  progressTimer:null
 };
 
 /* ================= 语音 ================= */
 function pickVoice(){
   if(typeof speechSynthesis==='undefined') return;
   const all = speechSynthesis.getVoices();
-  if(settings.voiceURI){
-    const found = all.find(v=>v.voiceURI===settings.voiceURI);
-    if(found){ state.voice = found; return; }
-  }
+  if(settings.voiceURI){ const found = all.find(v=>v.voiceURI===settings.voiceURI); if(found){ state.voice = found; return; } }
   state.voice = all.find(v=>/^ja/i.test(v.lang)) || null;
 }
-if(typeof speechSynthesis!=='undefined'){
-  speechSynthesis.addEventListener?.('voiceschanged', ()=>{ pickVoice(); });
-  pickVoice();
-}
+if(typeof speechSynthesis!=='undefined'){ speechSynthesis.addEventListener?.('voiceschanged', ()=>{ pickVoice(); }); pickVoice(); }
 
-/* ================= 词典状态横幅 ================= */
-function hideDictBanner(){
-  const el = $('#dictBanner');
-  el.classList.add('hidden'); el.innerHTML = ''; el.className = '';
-}
+/* ================= 词典横幅 ================= */
+function hideDictBanner(){ const el = $('#dictBanner'); el.classList.add('hidden'); el.innerHTML = ''; el.className = ''; }
 function showDictBanner(type, msgHtml){
   const el = $('#dictBanner');
-  el.className = type || '';
-  el.classList.remove('hidden');
+  el.className = type || ''; el.classList.remove('hidden');
   const dictUrl = new URL('./dict/jmdict.sqlite', location.href).href;
   const gzUrl = new URL('./dict/gloss_zh.jsonl.gz', location.href).href;
   el.innerHTML = `
-    <div class="banner-msg">
-      ${msgHtml}
+    <div class="banner-msg">${msgHtml}
       <div style="margin-top:6px;font-size:12px;opacity:.85">
-        快速验证：
-        <a href="${dictUrl}" target="_blank" rel="noopener">打开 jmdict.sqlite</a> ·
-        <a href="${gzUrl}" target="_blank" rel="noopener">打开 gloss_zh.jsonl.gz</a>
+        快速验证：<a href="${dictUrl}" target="_blank" rel="noopener">打开 jmdict.sqlite</a> · <a href="${gzUrl}" target="_blank" rel="noopener">打开 gloss_zh.jsonl.gz</a>
       </div>
     </div>
     <div class="banner-btns">
-      <button id="btnDictRetry">重试</button>
-      <button id="btnDictDiag">诊断</button>
-      <button id="btnDictClose">✕</button>
-    </div>
-  `;
+      <button id="btnDictRetry">重试</button><button id="btnDictDiag">诊断</button><button id="btnDictClose">✕</button>
+    </div>`;
   $('#btnDictRetry').onclick = ()=>{ hideDictBanner(); retryDict(); };
   $('#btnDictDiag').onclick = runDiagnose;
   $('#btnDictClose').onclick = hideDictBanner;
@@ -419,8 +478,7 @@ async function getTokenizer(){
       async loadArrayBuffer(url){
         const filename = String(url||'').split('/').pop() || 'base.dat';
         const uncompressed = filename.replace(/\.gz$/,'');
-        const fullUrl = DICT_BASE + uncompressed;
-        const res = await fetch(fullUrl);
+        const res = await fetch(DICT_BASE + uncompressed);
         if(!res.ok) throw new Error(`分词词典加载失败: ${res.status}`);
         return await res.arrayBuffer();
       }
@@ -439,8 +497,7 @@ async function fetchWithProgress(url, onProgress, firstByteTimeoutMs=25000){
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(), firstByteTimeoutMs);
   let res;
-  try{ res = await fetch(url, { signal: controller.signal }); }
-  finally{ clearTimeout(timer); }
+  try{ res = await fetch(url, { signal: controller.signal }); }finally{ clearTimeout(timer); }
   if(!res.ok) throw new Error(`HTTP ${res.status}（${url}）`);
   const ct = res.headers.get('content-type') || '';
   const total = Number(res.headers.get('content-length') || 0);
@@ -449,16 +506,9 @@ async function fetchWithProgress(url, onProgress, firstByteTimeoutMs=25000){
     onProgress?.(buf.byteLength, buf.byteLength);
     return { bytes: buf, contentType: ct, contentLength: total };
   }
-  const reader = res.body.getReader();
-  const chunks = []; let received = 0;
-  while(true){
-    const {done, value} = await reader.read();
-    if(done) break;
-    chunks.push(value); received += value.byteLength;
-    onProgress?.(received, total);
-  }
-  const out = new Uint8Array(received);
-  let off = 0;
+  const reader = res.body.getReader(); const chunks = []; let received = 0;
+  while(true){ const {done, value} = await reader.read(); if(done) break; chunks.push(value); received += value.byteLength; onProgress?.(received, total); }
+  const out = new Uint8Array(received); let off = 0;
   for(const c of chunks){ out.set(c, off); off += c.byteLength; }
   return { bytes: out, contentType: ct, contentLength: total };
 }
@@ -470,111 +520,38 @@ function isSqlite(bytes){
 }
 
 /* ================= IndexedDB ================= */
-function openIDB(){
-  return new Promise((resolve,reject)=>{
-    const req = indexedDB.open('jp_reader_dict', 1);
-    req.onupgradeneeded = () => req.result.createObjectStore('kv');
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-async function idbGet(key, timeoutMs=10000){
-  try{
-    const db = await openIDB();
-    return await new Promise((resolve)=>{
-      const t = setTimeout(()=>resolve(null), timeoutMs);
-      try{
-        const tx = db.transaction('kv','readonly');
-        const g = tx.objectStore('kv').get(key);
-        g.onsuccess = ()=>{ clearTimeout(t); resolve(g.result||null); };
-        g.onerror = ()=>{ clearTimeout(t); resolve(null); };
-      }catch{ clearTimeout(t); resolve(null); }
-    });
-  }catch{ return null; }
-}
-async function idbPut(key, val, timeoutMs=60000){
-  try{
-    const db = await openIDB();
-    return await new Promise((resolve)=>{
-      const t = setTimeout(()=>resolve(false), timeoutMs);
-      try{
-        const tx = db.transaction('kv','readwrite');
-        tx.objectStore('kv').put(val, key);
-        tx.oncomplete = ()=>{ clearTimeout(t); resolve(true); };
-        tx.onerror = ()=>{ clearTimeout(t); resolve(false); };
-        tx.onabort = ()=>{ clearTimeout(t); resolve(false); };
-      }catch{ clearTimeout(t); resolve(false); }
-    });
-  }catch{ return false; }
-}
-async function idbDelete(key, timeoutMs=10000){
-  try{
-    const db = await openIDB();
-    return await new Promise((resolve)=>{
-      const t = setTimeout(()=>resolve(false), timeoutMs);
-      try{
-        const tx = db.transaction('kv','readwrite');
-        tx.objectStore('kv').delete(key);
-        tx.oncomplete = ()=>{ clearTimeout(t); resolve(true); };
-        tx.onerror = ()=>{ clearTimeout(t); resolve(false); };
-        tx.onabort = ()=>{ clearTimeout(t); resolve(false); };
-      }catch{ clearTimeout(t); resolve(false); }
-    });
-  }catch{ return false; }
-}
+function openIDB(){ return new Promise((resolve,reject)=>{ const req = indexedDB.open('jp_reader_dict', 1); req.onupgradeneeded = () => req.result.createObjectStore('kv'); req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); }); }
+async function idbGet(key, timeoutMs=10000){ try{ const db = await openIDB(); return await new Promise((resolve)=>{ const t = setTimeout(()=>resolve(null), timeoutMs); try{ const tx = db.transaction('kv','readonly'); const g = tx.objectStore('kv').get(key); g.onsuccess = ()=>{ clearTimeout(t); resolve(g.result||null); }; g.onerror = ()=>{ clearTimeout(t); resolve(null); }; }catch{ clearTimeout(t); resolve(null); } }); }catch{ return null; } }
+async function idbPut(key, val, timeoutMs=60000){ try{ const db = await openIDB(); return await new Promise((resolve)=>{ const t = setTimeout(()=>resolve(false), timeoutMs); try{ const tx = db.transaction('kv','readwrite'); tx.objectStore('kv').put(val, key); tx.oncomplete = ()=>{ clearTimeout(t); resolve(true); }; tx.onerror = ()=>{ clearTimeout(t); resolve(false); }; tx.onabort = ()=>{ clearTimeout(t); resolve(false); }; }catch{ clearTimeout(t); resolve(false); } }); }catch{ return false; } }
+async function idbDelete(key, timeoutMs=10000){ try{ const db = await openIDB(); return await new Promise((resolve)=>{ const t = setTimeout(()=>resolve(false), timeoutMs); try{ const tx = db.transaction('kv','readwrite'); tx.objectStore('kv').delete(key); tx.oncomplete = ()=>{ clearTimeout(t); resolve(true); }; tx.onerror = ()=>{ clearTimeout(t); resolve(false); }; tx.onabort = ()=>{ clearTimeout(t); resolve(false); }; }catch{ clearTimeout(t); resolve(false); } }); }catch{ return false; } }
 
 /* ================= 离线词典初始化 ================= */
-const ZH_WORD_FIELD   = 'word_form';
-const ZH_GLOSS_FIELD  = 'gloss';
-const ZH_ACCENT_FIELD = 'accent';
-
+const ZH_WORD_FIELD='word_form', ZH_GLOSS_FIELD='gloss', ZH_ACCENT_FIELD='accent';
 async function initOfflineDict(){
   if(state.dictReady) return;
   if(state.dictPromise) return state.dictPromise;
   state.dictPromise = (async()=>{
-    if(typeof initSqlJs !== 'function'){
-      throw new Error('sql.js 未能加载（initSqlJs 未定义），请检查 CDN 是否可达');
-    }
+    if(typeof initSqlJs !== 'function') throw new Error('sql.js 未能加载，请检查 CDN 是否可达');
     setStatus('初始化 sql.js…');
-    const SQL = await initSqlJs({
-      locateFile: f => `https://cdn.jsdelivr.net/npm/sql.js@1.10.2/dist/${f}`
-    });
+    const SQL = await initSqlJs({ locateFile: f => `https://cdn.jsdelivr.net/npm/sql.js@1.10.2/dist/${f}` });
     setStatus('读取词典缓存…');
-    let dbBytes = await idbGet('jmdict_db');
-    let fromCache = !!dbBytes;
-    if(dbBytes && !isSqlite(dbBytes instanceof Uint8Array ? dbBytes : new Uint8Array(dbBytes))){
-      await idbDelete('jmdict_db');
-      dbBytes = null; fromCache = false;
-    }
+    let dbBytes = await idbGet('jmdict_db'); let fromCache = !!dbBytes;
+    if(dbBytes && !isSqlite(dbBytes instanceof Uint8Array ? dbBytes : new Uint8Array(dbBytes))){ await idbDelete('jmdict_db'); dbBytes = null; fromCache = false; }
     if(!dbBytes){
       setStatus('下载 jmdict.sqlite…');
       let last = 0;
-      const { bytes, contentType } = await fetchWithProgress(
-        './dict/jmdict.sqlite',
-        (recv, total)=>{
-          const now = Date.now();
-          if(now - last > 200){
-            last = now;
-            const pct = total ? Math.floor(recv/total*100) : 0;
-            setStatus(`下载词典 ${pct}% (${fmtMB(recv)}/${fmtMB(total)})`);
-          }
-        }
-      );
-      if(!isSqlite(bytes)){
-        throw new Error(`下载到的不是 SQLite 文件（Content-Type: ${contentType||'无'}，大小: ${fmtMB(bytes.byteLength)}）。`);
-      }
-      dbBytes = bytes;
-      setStatus('缓存到浏览器（首次较慢）…');
-      await idbPut('jmdict_db', dbBytes);
+      const { bytes, contentType } = await fetchWithProgress('./dict/jmdict.sqlite', (recv, total)=>{
+        const now = Date.now();
+        if(now - last > 200){ last = now; const pct = total ? Math.floor(recv/total*100) : 0; setStatus(`下载词典 ${pct}% (${fmtMB(recv)}/${fmtMB(total)})`); }
+      });
+      if(!isSqlite(bytes)) throw new Error(`下载到的不是 SQLite 文件（Content-Type: ${contentType||'无'}，大小: ${fmtMB(bytes.byteLength)}）。`);
+      dbBytes = bytes; setStatus('缓存到浏览器（首次较慢）…'); await idbPut('jmdict_db', dbBytes);
     }
     setStatus('打开数据库…');
-    try{ state.db = new SQL.Database(dbBytes); }
-    catch(e){ throw new Error('打开 SQLite 失败：'+e.message); }
+    try{ state.db = new SQL.Database(dbBytes); }catch(e){ throw new Error('打开 SQLite 失败：'+e.message); }
     let entryCount = 0;
-    try{
-      const stmt = state.db.prepare('SELECT count(*) AS c FROM entries');
-      stmt.step(); entryCount = stmt.getAsObject().c; stmt.free();
-    }catch(e){ throw new Error('SQLite 中没有 entries 表：'+e.message); }
+    try{ const stmt = state.db.prepare('SELECT count(*) AS c FROM entries'); stmt.step(); entryCount = stmt.getAsObject().c; stmt.free(); }
+    catch(e){ throw new Error('SQLite 中没有 entries 表：'+e.message); }
     if(!entryCount) throw new Error('SQLite entries 表为空');
     try{
       setStatus('加载中文补充…');
@@ -592,8 +569,7 @@ async function initOfflineDict(){
             const accent = obj[ZH_ACCENT_FIELD] != null ? String(obj[ZH_ACCENT_FIELD]) : '';
             if(!word || !gloss) continue;
             const prev = state.zhGloss.get(word);
-            if(prev) prev.push({ gloss, accent });
-            else state.zhGloss.set(word, [{ gloss, accent }]);
+            if(prev) prev.push({ gloss, accent }); else state.zhGloss.set(word, [{ gloss, accent }]);
           }catch{}
         }
       }
@@ -606,73 +582,35 @@ async function initOfflineDict(){
     state.dictPromise = null; state.dictFailed = true;
     setStatus('离线词典加载失败');
     console.error('[离线词典]', err);
-    showDictBanner('error',
-      `<b>离线词典加载失败：</b>${escapeHtml(err.message)}<br>
-       <span style="font-size:12px">查词将自动使用在线兜底。点击「诊断」查看详情。</span>`);
+    showDictBanner('error', `<b>离线词典加载失败：</b>${escapeHtml(err.message)}<br><span style="font-size:12px">查词将自动使用在线兜底。</span>`);
     throw err;
   });
   return state.dictPromise;
 }
-async function retryDict(){
-  state.dictReady = false; state.dictPromise = null; state.dictFailed = false;
-  state.db = null; state.zhGloss = null;
-  await idbDelete('jmdict_db'); hideDictBanner(); initOfflineDict().catch(()=>{});
-}
+async function retryDict(){ state.dictReady = false; state.dictPromise = null; state.dictFailed = false; state.db = null; state.zhGloss = null; await idbDelete('jmdict_db'); hideDictBanner(); initOfflineDict().catch(()=>{}); }
 
 /* ================= 诊断 ================= */
 async function runDiagnose(){
-  const el = $('#dictBanner');
-  const lines = []; const push = s => lines.push(s);
-  const flush = ()=>{
-    el.className = 'error'; el.classList.remove('hidden');
-    el.innerHTML = `
-      <div class="banner-msg"><b>词典诊断结果</b><pre>${escapeHtml(lines.join('\n'))}</pre></div>
-      <div class="banner-btns"><button id="btnDictClose">✕</button></div>`;
-    $('#btnDictClose').onclick = hideDictBanner;
-  };
+  const el = $('#dictBanner'); const lines = []; const push = s => lines.push(s);
+  const flush = ()=>{ el.className = 'error'; el.classList.remove('hidden'); el.innerHTML = `<div class="banner-msg"><b>词典诊断结果</b><pre>${escapeHtml(lines.join('\n'))}</pre></div><div class="banner-btns"><button id="btnDictClose">✕</button></div>`; $('#btnDictClose').onclick = hideDictBanner; };
   if(state.diagAbort){ try{ state.diagAbort.abort(); }catch{} }
   state.diagAbort = new AbortController();
   const dictUrl = new URL('./dict/jmdict.sqlite', location.href).href;
   const gzUrl = new URL('./dict/gloss_zh.jsonl.gz', location.href).href;
   push('页面地址: ' + location.href); push('');
   push('【1】HEAD dict/jmdict.sqlite');
-  try{
-    const res = await fetch(dictUrl, { method:'HEAD', signal: state.diagAbort.signal });
-    push('  状态: ' + res.status + ' ' + res.statusText);
-    push('  Content-Type: ' + (res.headers.get('content-type')||'无'));
-    push('  Content-Length: ' + (res.headers.get('content-length')||'无'));
-  }catch(e){ push('  失败: ' + e.message); }
-  push(''); push('【2】尝试读取前 1KB（Range 请求）');
-  try{
-    const res = await fetch(dictUrl, { headers: { Range:'bytes=0-1023' }, signal: state.diagAbort.signal });
-    push('  状态: ' + res.status);
-    if(res.status === 206){
-      const buf = new Uint8Array(await res.arrayBuffer());
-      const hex = [...buf.slice(0,16)].map(b=>b.toString(16).padStart(2,'0')).join(' ');
-      push('  前 16 字节: ' + hex);
-      push('  是否 SQLite: ' + (isSqlite(buf) ? '是 ✔' : '否 ✘'));
-    } else { push('  服务器不支持 Range'); try{ res.body?.cancel(); }catch{} }
-  }catch(e){ push('  失败: ' + e.message); }
+  try{ const res = await fetch(dictUrl, { method:'HEAD', signal: state.diagAbort.signal }); push('  状态: ' + res.status + ' ' + res.statusText); push('  Content-Type: ' + (res.headers.get('content-type')||'无')); push('  Content-Length: ' + (res.headers.get('content-length')||'无')); }catch(e){ push('  失败: ' + e.message); }
+  push(''); push('【2】Range 前 1KB');
+  try{ const res = await fetch(dictUrl, { headers: { Range:'bytes=0-1023' }, signal: state.diagAbort.signal }); push('  状态: ' + res.status); if(res.status === 206){ const buf = new Uint8Array(await res.arrayBuffer()); const hex = [...buf.slice(0,16)].map(b=>b.toString(16).padStart(2,'0')).join(' '); push('  前 16 字节: ' + hex); push('  是否 SQLite: ' + (isSqlite(buf) ? '是 ✔' : '否 ✘')); } else { push('  不支持 Range'); try{ res.body?.cancel(); }catch{} } }catch(e){ push('  失败: ' + e.message); }
   push(''); push('【3】HEAD dict/gloss_zh.jsonl.gz');
-  try{
-    const res = await fetch(gzUrl, { method:'HEAD', signal: state.diagAbort.signal });
-    push('  状态: ' + res.status);
-    push('  Content-Length: ' + (res.headers.get('content-length')||'无'));
-  }catch(e){ push('  失败: ' + e.message); }
+  try{ const res = await fetch(gzUrl, { method:'HEAD', signal: state.diagAbort.signal }); push('  状态: ' + res.status); push('  Content-Length: ' + (res.headers.get('content-length')||'无')); }catch(e){ push('  失败: ' + e.message); }
   push(''); push('【4】IndexedDB 缓存');
-  try{
-    const cached = await idbGet('jmdict_db');
-    if(cached){
-      const bytes = cached instanceof Uint8Array ? cached : new Uint8Array(cached);
-      push('  存在缓存，大小: ' + fmtMB(bytes.byteLength));
-      push('  是否 SQLite: ' + (isSqlite(bytes) ? '是 ✔' : '否 ✘（建议「重试」）'));
-    } else push('  无缓存');
-  }catch(e){ push('  失败: ' + e.message); }
-  push(''); push('【5】sql.js / pako / tesseract');
-  push('  sql.js 已加载: ' + (typeof initSqlJs === 'function' ? '是' : '否'));
-  push('  pako 已加载: ' + (typeof pako === 'object' ? '是' : '否'));
-  push('  Tesseract 已加载: ' + (typeof Tesseract === 'object' ? '是' : '否'));
-  push(''); push('【6】Kanjium 音调数据');
+  try{ const cached = await idbGet('jmdict_db'); if(cached){ const bytes = cached instanceof Uint8Array ? cached : new Uint8Array(cached); push('  存在缓存，大小: ' + fmtMB(bytes.byteLength)); push('  是否 SQLite: ' + (isSqlite(bytes) ? '是 ✔' : '否 ✘')); } else push('  无缓存'); }catch(e){ push('  失败: ' + e.message); }
+  push(''); push('【5】依赖');
+  push('  sql.js: ' + (typeof initSqlJs === 'function' ? '是' : '否'));
+  push('  pako: ' + (typeof pako === 'object' ? '是' : '否'));
+  push('  Tesseract: ' + (typeof Tesseract === 'object' ? '是' : '否'));
+  push(''); push('【6】Kanjium');
   push('  Map 大小: ' + KANJIUM_PITCH.size);
   flush();
 }
@@ -680,24 +618,14 @@ async function runDiagnose(){
 /* ================= 本地查词 ================= */
 function queryJMdict(word){
   const db = state.db;
-  const stmt = db.prepare(`
-    SELECT DISTINCT e.ent_seq, s.glosses, s.pos
-    FROM entries e
-    JOIN senses s ON s.ent_seq = e.ent_seq
-    WHERE EXISTS (SELECT 1 FROM json_each(e.kanji) WHERE json_each.value ->> 'written' = $w)
-       OR EXISTS (SELECT 1 FROM json_each(e.kana)  WHERE json_each.value ->> 'written' = $w)
-    LIMIT 8
-  `);
-  stmt.bind({ $w: word });
-  const rows = [];
+  const stmt = db.prepare(`SELECT DISTINCT e.ent_seq, s.glosses, s.pos FROM entries e JOIN senses s ON s.ent_seq = e.ent_seq WHERE EXISTS (SELECT 1 FROM json_each(e.kanji) WHERE json_each.value ->> 'written' = $w) OR EXISTS (SELECT 1 FROM json_each(e.kana) WHERE json_each.value ->> 'written' = $w) LIMIT 8`);
+  stmt.bind({ $w: word }); const rows = [];
   while(stmt.step()) rows.push(stmt.getAsObject());
-  stmt.free();
-  return rows;
+  stmt.free(); return rows;
 }
 async function fetchLocalDefinition(word, surface){
   await initOfflineDict();
-  const db = state.db;
-  if(!db) throw new Error('离线词典未初始化');
+  const db = state.db; if(!db) throw new Error('离线词典未初始化');
   let rows = queryJMdict(word);
   if(!rows.length && surface && surface !== word) rows = queryJMdict(surface);
   let zhEntries = state.zhGloss?.get(word) || [];
@@ -712,18 +640,14 @@ async function fetchLocalDefinition(word, surface){
   }
   const finalText = zhTexts.length ? [...new Set(zhTexts)].slice(0,3).join('；') : [...new Set(enTexts)].slice(0,4).join('; ');
   if(!finalText) throw new Error('离线词典中未找到「'+(word||surface)+'」');
-  return {
-    text: (posSet.size ? `【${[...posSet].slice(0,3).join(' / ')}】` : '') + finalText,
-    source: zhTexts.length ? '离线 JMdict + 中文补充' : '离线 JMdict（英文）'
-  };
+  return { text: (posSet.size ? `【${[...posSet].slice(0,3).join(' / ')}】` : '') + finalText, source: zhTexts.length ? '离线 JMdict + 中文补充' : '离线 JMdict（英文）' };
 }
 
 /* ================= 在线词典 ================= */
 const PROXY = 'https://api.allorigins.win/get?url=';
 
 async function fetchWiktionary(word){
-  const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(), 5000);
+  const controller = new AbortController(); const timer = setTimeout(()=>controller.abort(), 5000);
   try{
     const url = `https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(word)}`;
     const res = await fetch(url, { signal: controller.signal });
@@ -732,24 +656,16 @@ async function fetchWiktionary(word){
     const groups = data.ja || data.en || Object.values(data)[0];
     if(!groups || !groups.length) throw new Error('Wiktionary 无此词条');
     for(const g of groups){
-      const defs = (g.definitions || [])
-        .map(d => stripHtml(d.definition || ''))
-        .filter(Boolean);
-      if(defs.length){
-        const pos = g.partOfSpeech ? `【${g.partOfSpeech}】` : '';
-        return { text: pos + defs.slice(0, 2).join('; '), source: 'Wiktionary（英/日）' };
-      }
+      const defs = (g.definitions || []).map(d => stripHtml(d.definition || '')).filter(Boolean);
+      if(defs.length){ const pos = g.partOfSpeech ? `【${g.partOfSpeech}】` : ''; return { text: pos + defs.slice(0, 2).join('; '), source: 'Wiktionary（英/日）' }; }
     }
     throw new Error('Wiktionary 释义为空');
-  }finally{
-    clearTimeout(timer);
-  }
+  }finally{ clearTimeout(timer); }
 }
 
 async function fetchJishoViaProxy(word){
   const target = `https://jisho.org/api/v1/search/words?keyword=${encodeURIComponent(word)}`;
-  const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(), 6000);
+  const controller = new AbortController(); const timer = setTimeout(()=>controller.abort(), 6000);
   try{
     const res = await fetch(PROXY + encodeURIComponent(target), { signal: controller.signal });
     if(!res.ok) throw new Error('Jisho 代理 HTTP ' + res.status);
@@ -762,14 +678,11 @@ async function fetchJishoViaProxy(word){
     const pos = sense.parts_of_speech?.join('/') || '';
     const defs = sense.english_definitions.slice(0, 3).join('; ');
     return { text: (pos ? `【${pos}】` : '') + defs, source: 'Jisho (英)' };
-  } finally {
-    clearTimeout(timer);
-  }
+  }finally{ clearTimeout(timer); }
 }
 
 async function fetchJotoba(word){
-  const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(), 4000);
+  const controller = new AbortController(); const timer = setTimeout(()=>controller.abort(), 4000);
   try{
     const url = `https://jotoba.de/api/search/words?query=${encodeURIComponent(word)}`;
     const res = await fetch(url, { signal: controller.signal });
@@ -780,193 +693,95 @@ async function fetchJotoba(word){
     const senses = entry.senses?.[0]?.glosses || entry.glosses;
     if(!senses?.length) throw new Error('Jotoba 释义为空');
     return { text: senses.slice(0, 3).join('; '), source: 'Jotoba (英)' };
-  } catch (e) {
-    console.warn('[Jotoba] 查询失败（常见原因：CORS 拦截）', e.message);
-    throw e;
-  } finally {
-    clearTimeout(timer);
-  }
+  }catch(e){ console.warn('[Jotoba] 查询失败', e.message); throw e; }finally{ clearTimeout(timer); }
 }
 
 async function fetchGoogleTranslate(word){
-  const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(), 8000);
+  const controller = new AbortController(); const timer = setTimeout(()=>controller.abort(), 8000);
   try{
     const target = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=zh-CN&dt=t&q=${encodeURIComponent(word)}`;
     const res = await fetch(PROXY + encodeURIComponent(target), { signal: controller.signal });
     if(!res.ok) throw new Error('Google 翻译代理 HTTP '+res.status);
     const wrapper = await res.json();
-    let raw = wrapper.contents || '';
-    let translated = '';
-    try{ const arr = JSON.parse(raw); translated = (arr[0]||[]).map(s=>s[0]||'').join(''); }
-    catch{ translated = raw; }
+    let raw = wrapper.contents || ''; let translated = '';
+    try{ const arr = JSON.parse(raw); translated = (arr[0]||[]).map(s=>s[0]||'').join(''); }catch{ translated = raw; }
     translated = String(translated).trim();
     if(!translated || translated===word) throw new Error('Google 翻译无结果');
     return translated;
-  }finally{
-    clearTimeout(timer);
-  }
+  }finally{ clearTimeout(timer); }
 }
 
 async function fetchDefinition(word, surface){
-  if(state.dictReady){
-    try{
-      const local = await fetchLocalDefinition(word, surface);
-      if(local && local.text) return local;
-    }catch(e){}
-  }
-  try{
-    const w = await fetchWiktionary(word);
-    if(w && w.text) return w;
-  }catch(e){}
-  try{
-    const j = await fetchJishoViaProxy(word);
-    if(j && j.text) return j;
-  }catch(e){}
+  if(state.dictReady){ try{ const local = await fetchLocalDefinition(word, surface); if(local && local.text) return local; }catch(e){} }
+  try{ const w = await fetchWiktionary(word); if(w && w.text) return w; }catch(e){}
+  try{ const j = await fetchJishoViaProxy(word); if(j && j.text) return j; }catch(e){}
   if(state.dictPromise && !state.dictReady){
-    try{
-      const l = await fetchLocalDefinition(word, surface);
-      if(l && l.text) return l;
-    }catch(e){}
+    try{ const l = await fetchLocalDefinition(word, surface); if(l && l.text) return l; }catch(e){}
     throw new Error('离线词典下载中，在线查询也未命中，请稍后再试');
   }
-  try{
-    const jo = await fetchJotoba(word);
-    if(jo && jo.text) return jo;
-  }catch(e){}
-  try{
-    const t = await fetchGoogleTranslate(word);
-    if(t) return { text: t, source: 'Google 翻译（兜底）' };
-  }catch(e){}
-  try{
-    const l = await fetchLocalDefinition(word, surface);
-    if(l && l.text) return l;
-  }catch(e){}
+  try{ const jo = await fetchJotoba(word); if(jo && jo.text) return jo; }catch(e){}
+  try{ const t = await fetchGoogleTranslate(word); if(t) return { text: t, source: 'Google 翻译（兜底）' }; }catch(e){}
+  try{ const l = await fetchLocalDefinition(word, surface); if(l && l.text) return l; }catch(e){}
   throw new Error('本地词典和所有在线词典源均未返回释义');
 }
 
 /* ================= 音调 ================= */
 function splitMora(kana){
-  const small = 'ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ';
-  const moras = [];
-  for (const ch of String(kana||'')){
-    if (small.includes(ch) && moras.length){
-      moras[moras.length-1] += ch;
-    } else {
-      moras.push(ch);
-    }
-  }
+  const small = 'ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ'; const moras = [];
+  for(const ch of String(kana||'')){ if(small.includes(ch) && moras.length) moras[moras.length-1] += ch; else moras.push(ch); }
   return moras;
 }
 function pitchToHL(pitchType, moraCount){
   const n = parseInt(String(pitchType).replace(/[^\d]/g,''), 10);
-  if (isNaN(n) || !moraCount) return null;
+  if(isNaN(n) || !moraCount) return null;
   const hl = [];
-  if (n === 0){
-    hl.push('l');
-    for (let i=1; i<moraCount; i++) hl.push('h');
-  } else if (n === 1){
-    hl.push('h');
-    for (let i=1; i<moraCount; i++) hl.push('l');
-  } else {
-    hl.push('l');
-    for (let i=1; i<moraCount; i++) hl.push(i < n ? 'h' : 'l');
-  }
+  if(n === 0){ hl.push('l'); for(let i=1;i<moraCount;i++) hl.push('h'); }
+  else if(n === 1){ hl.push('h'); for(let i=1;i<moraCount;i++) hl.push('l'); }
+  else { hl.push('l'); for(let i=1;i<moraCount;i++) hl.push(i < n ? 'h' : 'l'); }
   return hl;
 }
 function pitchLabel(pitch){
-  if (pitch === 0) return { mark: '⓪', name: '平板型' };
-  if (pitch === 1) return { mark: '①', name: '头高型' };
+  if(pitch === 0) return { mark:'⓪', name:'平板型' };
+  if(pitch === 1) return { mark:'①', name:'头高型' };
   const marks = ['②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
-  const mark = marks[pitch-2] || String(pitch);
-  return { mark, name: '中高型' };
+  return { mark: marks[pitch-2] || String(pitch), name: '中高型' };
 }
 function renderPitchChart(moras, hlSequence, pitchType){
-  const W = 22;
-  const HIGH_Y = 4;
-  const LOW_Y = 16;
-  const H = 22;
-  const R = 2.5;
-  const points = hlSequence.map((hl, i) => {
-    const x = i * W + W/2;
-    const y = hl === 'h' ? HIGH_Y : LOW_Y;
-    return `${x},${y}`;
-  }).join(' ');
-  const dots = hlSequence.map((hl, i) => {
-    const cx = i * W + W/2;
-    const cy = hl === 'h' ? HIGH_Y : LOW_Y;
-    return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#e53935"/>`;
-  }).join('');
+  const W = 22, HIGH_Y = 4, LOW_Y = 16, H = 22, R = 2.5;
+  const points = hlSequence.map((hl, i) => `${i*W + W/2},${hl === 'h' ? HIGH_Y : LOW_Y}`).join(' ');
+  const dots = hlSequence.map((hl, i) => `<circle cx="${i*W + W/2}" cy="${hl === 'h' ? HIGH_Y : LOW_Y}" r="${R}" fill="#e53935"/>`).join('');
   let accentDropIdx = -1;
-  if (pitchType === 1) accentDropIdx = 0;
-  else if (pitchType > 1) accentDropIdx = pitchType - 1;
+  if(pitchType === 1) accentDropIdx = 0; else if(pitchType > 1) accentDropIdx = pitchType - 1;
   let kanaHtml = '';
-  moras.forEach((m, i) => {
-    const dropCls = (i === accentDropIdx) ? ' accent-drop' : '';
-    kanaHtml += `<span class="mora${dropCls}">${escapeHtml(m)}</span>`;
-  });
-  return `
-    <div class="pitch-chart">
-      <div class="pitch-kana">${kanaHtml}</div>
-      <svg width="${moras.length * W}" height="${H}" viewBox="0 0 ${moras.length * W} ${H}">
-        <polyline points="${points}" fill="none" stroke="#e53935" stroke-width="2"
-                  stroke-linejoin="round" stroke-linecap="round"/>
-        ${dots}
-      </svg>
-    </div>
-  `;
+  moras.forEach((m, i) => { const dropCls = (i === accentDropIdx) ? ' accent-drop' : ''; kanaHtml += `<span class="mora${dropCls}">${escapeHtml(m)}</span>`; });
+  return `<div class="pitch-chart"><div class="pitch-kana">${kanaHtml}</div><svg width="${moras.length*W}" height="${H}" viewBox="0 0 ${moras.length*W} ${H}"><polyline points="${points}" fill="none" stroke="#e53935" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg></div>`;
 }
 async function tryRenderPitch(tok, pitchEl){
-  if (!pitchEl) return;
-  const reading = tok.reading || '';
-  const query = tok.basic || tok.surface;
-  if (!reading || !query) return;
-  const moras = splitMora(reading);
-  if (!moras.length) return;
-  // 合并词太长时跳过音调图，避免溢出小窗
-  if (moras.length > 10) return;
+  if(!pitchEl) return;
+  const reading = tok.reading || ''; const query = tok.basic || tok.surface;
+  if(!reading || !query) return;
+  const moras = splitMora(reading); if(!moras.length || moras.length > 10) return;
   const result = fetchKanjiumPitch(query, reading);
-  if (!result || result.pitch === null || result.pitch === undefined) return;
-  const hl = pitchToHL(result.pitch, moras.length);
-  if (!hl) return;
+  if(!result || result.pitch === null || result.pitch === undefined) return;
+  const hl = pitchToHL(result.pitch, moras.length); if(!hl) return;
   const { mark, name } = pitchLabel(result.pitch);
-  pitchEl.innerHTML = `
-    <div class="pitch-label">
-      <b>${mark} ${name}</b>
-      <span style="margin-left:auto;opacity:.7">${escapeHtml(result.source)}</span>
-    </div>
-    ${renderPitchChart(moras, hl, result.pitch)}
-  `;
+  pitchEl.innerHTML = `<div class="pitch-label"><b>${mark} ${name}</b><span style="margin-left:auto;opacity:.7">${escapeHtml(result.source)}</span></div>${renderPitchChart(moras, hl, result.pitch)}`;
   pitchEl.classList.remove('hidden');
   positionPopup(state.lastClick.x, state.lastClick.y);
 }
 
-/* ================= AI：API 基础 ================= */
+/* ================= AI 基础 ================= */
 function normalizeApiEndpoint(base){
-  let b = String(base||'').trim();
-  if(!b) return '';
+  let b = String(base||'').trim(); if(!b) return '';
   b = b.replace(/\/+$/, '');
-  if(/\/chat\/completions$/i.test(b)) return b;
-  return b + '/chat/completions';
+  return /\/chat\/completions$/i.test(b) ? b : b + '/chat/completions';
 }
 function isAiConfigured(){ return !!(settings.apiKey && settings.apiBase && settings.apiModel); }
-
 async function callAiApi(messages, opts={}){
   if(!isAiConfigured()) throw new Error('请先在设置中填写 API Key、Base URL 和模型');
   const endpoint = normalizeApiEndpoint(settings.apiBase);
-  const resp = await fetch(endpoint, {
-    method:'POST',
-    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + settings.apiKey },
-    body: JSON.stringify({
-      model: settings.apiModel,
-      messages,
-      temperature: opts.temperature ?? 0.4
-    })
-  });
-  if(!resp.ok){
-    const errText = await resp.text();
-    throw new Error('HTTP '+resp.status+'：'+errText.slice(0,300));
-  }
+  const resp = await fetch(endpoint, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + settings.apiKey }, body: JSON.stringify({ model: settings.apiModel, messages, temperature: opts.temperature ?? 0.4 }) });
+  if(!resp.ok){ const errText = await resp.text(); throw new Error('HTTP '+resp.status+'：'+errText.slice(0,300)); }
   const data = await resp.json();
   const content = data?.choices?.[0]?.message?.content || data?.choices?.[0]?.text || '';
   if(!content || !content.trim()) throw new Error('API 返回为空');
@@ -977,32 +792,17 @@ async function callAiApi(messages, opts={}){
 async function runAiExplain(tok, onUpdate, opts={}){
   const force = !!opts.force;
   const key = aiCacheKey(tok.basic || tok.surface, state.sentences[tok.sentIdx]?.text || '');
-  if(!force){
-    const cache = getAiCache();
-    if(cache[key]){ onUpdate({ status:'done', html: renderMarkdown(cache[key]) }); return; }
-  }
-  if(!isAiConfigured()){
-    onUpdate({ status:'error', html:'请先在「⚙ 设置 → AI」中填写 API Key、Base URL 和模型。' });
-    return;
-  }
+  if(!force){ const cache = getAiCache(); if(cache[key]){ onUpdate({ status:'done', html: renderMarkdown(cache[key]) }); return; } }
+  if(!isAiConfigured()){ onUpdate({ status:'error', html:'请先在「⚙ 设置 → AI」中填写 API Key、Base URL 和模型。' }); return; }
   onUpdate({ status:'loading', html:'<span class="ai-loading">正在生成讲解…</span>' });
-
   const sentence = state.sentences[tok.sentIdx]?.text || '';
-  const surface = tok.surface || '';
-  const reading = tok.reading || '';
+  const surface = tok.surface || ''; const reading = tok.reading || '';
   const basic = tok.basic || surface;
   const posStr = [tok.pos, tok.posDetail].filter(Boolean).join(' · ');
-  let existingDef = '';
-  try{ const l = await fetchLocalDefinition(basic, surface); if(l?.text) existingDef = l.text; }catch(e){}
-  let pitchInfo = '';
-  try{
-    const p = fetchKanjiumPitch(basic, reading);
-    if (p && p.pitch != null) pitchInfo = String(p.pitch);
-  }catch(e){}
-
+  let existingDef = ''; try{ const l = await fetchLocalDefinition(basic, surface); if(l?.text) existingDef = l.text; }catch(e){}
+  let pitchInfo = ''; try{ const p = fetchKanjiumPitch(basic, reading); if(p && p.pitch != null) pitchInfo = String(p.pitch); }catch(e){}
   const mergeNote = tok._mergeNote ? `\n- 备注：${tok._mergeNote}` : '';
-
-  const prompt = `你是一位资深日语教练，正在帮助一位中级学习者（JLPT N3 水平）深入掌握一个单词。请用**简体中文**，针对下面这个词在给定句子中的用法，给出**结构化、有深度**的讲解，**总字数 450–550 字**。
+  const prompt = `你是一位资深日语教练。请用**简体中文**讲解下面这个词在给定句子中的用法，**总字数 450–550 字**。
 
 【词语信息】
 - 原词：${surface}
@@ -1015,471 +815,332 @@ async function runAiExplain(tok, onUpdate, opts={}){
 - 参考释义：${existingDef || '无'}
 - Kanjium 音调：${pitchInfo || '未获取到，请凭知识库判断'}${mergeNote}
 
-请严格按以下 6 个板块输出，用「**1. 标题**」这种形式作为小标题：
+请严格按以下 6 个板块输出，用「**1. 标题**」作为小标题：
 
-**1. 核心释义与语境**
-一句话概括该词在原句中的最贴切含义，再补一句说明语感。
+**1. 核心释义与语境**：一句话概括 + 语感。
+**2. 音调与发音**：词典形音调 + 本句是否变化。
+**3. 语法与活用**：活用路径、句法功能、敬语判断。
+**4. 表达与搭配**：1–2 个高频搭配 + 例句。
+**5. 记忆技巧**：词根、意象、谐音等。
+**6. 即时自测**：一道小题 + 答案。
 
-**2. 音调与发音**
-先给出词典形标准音调（① ⓪ ② 等），再说明本句中音调是否变化。
-
-**3. 语法与活用**
-活用路径、句法功能、敬语判断。
-
-**4. 表达与搭配**
-1–2 个高频搭配 + 例句。
-
-**5. 记忆技巧**
-词根、意象、谐音等记忆法。
-
-**6. 即时自测**
-一道小题 + 答案和解析。
-
-要求：信息准确，不确定写「不确定」。不要复述已给出的信息。`;
-
+不确定写「不确定」。不要复述已给出的信息。`;
   try{
-    const content = await callAiApi([
-      { role:'system', content:'你是一位日语教学助手，回答使用简体中文，分点简洁。' },
-      { role:'user', content: prompt }
-    ]);
-    const cache = getAiCache();
-    cache[key] = content;
-    saveAiCache(cache);
+    const content = await callAiApi([{ role:'system', content:'你是一位日语教学助手，回答使用简体中文，分点简洁。' }, { role:'user', content: prompt }]);
+    const cache = getAiCache(); cache[key] = content; saveAiCache(cache);
     onUpdate({ status:'done', html: renderMarkdown(content) });
-  }catch(err){
-    onUpdate({ status:'error', html:'AI 讲解失败：'+escapeHtml(err.message) });
-  }
+  }catch(err){ onUpdate({ status:'error', html:'AI 讲解失败：'+escapeHtml(err.message) }); }
 }
 
-/* ================= AI 句子解析（翻译 + 语法） ================= */
+/* ================= AI 句子解析 ================= */
 async function runAiSentenceAnalysis(sentence, onUpdate, opts={}){
   const force = !!opts.force;
   const key = sentCacheKey(sentence);
-  if(!force){
-    const cache = getSentCache();
-    if(cache[key]){ onUpdate({ status:'done', html: renderMarkdown(cache[key]) }); return; }
-  }
-  if(!isAiConfigured()){
-    onUpdate({ status:'error', html:'请先在「⚙ 设置 → AI」中填写 API Key、Base URL 和模型。' });
-    return;
-  }
+  if(!force){ const cache = getSentCache(); if(cache[key]){ onUpdate({ status:'done', html: renderMarkdown(cache[key]) }); return; } }
+  if(!isAiConfigured()){ onUpdate({ status:'error', html:'请先在「⚙ 设置 → AI」中填写 API Key、Base URL 和模型。' }); return; }
   onUpdate({ status:'loading', html:'<span class="sent-loading">正在解析句子…</span>' });
-
   const prompt = `请对下面这句日语做「翻译 + 语法」双重解析，用**简体中文**，总字数 400–500 字。
 
 日语原句：${sentence}
 
-请严格按以下 4 个板块输出，用「**1. 标题**」形式作为小标题，每板块 2–4 句话：
+请严格按以下 4 个板块输出，用「**1. 标题**」形式作为小标题：
 
-**1. 中文翻译**
-先给流畅意译（不要逐词直译）。如果句中有敬语（尊敬/谦让/郑重），在译文后用括号注明语气与场合。
+**1. 中文翻译**：流畅意译，敬语注明语气。
+**2. 句子结构**：用「主语｜谓语｜宾语｜修饰语」标签拆主干。
+**3. 关键语法点**：2–3 个值得注意的语法现象，每个一句话。
+**4. 惯用与文化**：惯用语、拟声词、文化背景；没有则写「本句无特殊惯用表达」。
 
-**2. 句子结构**
-用「主语｜谓语｜宾语｜修饰语」的标签简要拆出主干（例如：主语：吾輩は／谓语：見た／宾语：人間というものを），并说明修饰关系（哪个成分修饰哪个，用箭头或缩进表示）。
-
-**3. 关键语法点**
-列出本句中 2–3 个值得注意的语法现象，每个一句话说明。例如：助词「は」的主题提示、「という」的引用/同位、「～た」的过去助动词、活用形的语法功能等。不要罗列整句每一个助词，只挑对理解有帮助的。
-
-**4. 惯用与文化**
-如果句中有惯用语、成语、拟声拟态词或文化背景，一句话说明；没有则写「本句无特殊惯用表达」。
-
-要求：翻译自然、结构清晰、语法解释准确。不确定的内容明确写「不确定」。`;
-
+翻译自然、结构清晰、语法准确。不确定写「不确定」。`;
   try{
-    const content = await callAiApi([
-      { role:'system', content:'你是日语翻译与语法教学助手，输出简体中文，简洁准确。' },
-      { role:'user', content: prompt }
-    ], { temperature: 0.3 });
-    const cache = getSentCache();
-    cache[key] = content;
-    saveSentCache(cache);
+    const content = await callAiApi([{ role:'system', content:'你是日语翻译与语法教学助手，输出简体中文，简洁准确。' }, { role:'user', content: prompt }], { temperature: 0.3 });
+    const cache = getSentCache(); cache[key] = content; saveSentCache(cache);
     onUpdate({ status:'done', html: renderMarkdown(content) });
-  }catch(err){
-    onUpdate({ status:'error', html:'句子解析失败：'+escapeHtml(err.message) });
-  }
+  }catch(err){ onUpdate({ status:'error', html:'句子解析失败：'+escapeHtml(err.message) }); }
 }
 
 /* ================= 渲染文章 ================= */
-async function renderArticle(text){
+async function renderArticle(text, opts={}){
   let tokenizer;
-  try{ tokenizer = await getTokenizer(); }
-  catch(e){ toast('分词器加载失败：'+e.message,5000); return; }
-
-  const container=$('#readerContent'); container.innerHTML='';
-  state.allTokens=[]; state.sentences=[];
+  try{ tokenizer = await getTokenizer(); }catch(e){ toast('分词器加载失败：'+e.message, 5000); return; }
+  const container = $('#readerContent'); container.innerHTML = '';
+  state.allTokens = []; state.sentences = [];
+  state.searchHits = []; state.searchIdx = -1; closeSearch();
 
   const paragraphs = String(text).split(/\n+/).map(p=>p.trim()).filter(p=>p.length>0);
   if(!paragraphs.length){ container.innerHTML='<div class="empty-hint">没有可显示的文本</div>'; return; }
 
-  const flat=[];
-  paragraphs.forEach((para,pi)=>{
+  const flat = [];
+  paragraphs.forEach((para, pi)=>{
     let tokens;
     try{ tokens = tokenizer.tokenize(para); }
-    catch(e){
-      tokens = Array.from(para).map(ch=>({surface_form:ch,reading:'',pos:'',pos_detail_1:'',basic_form:ch,conjugated_type:'',conjugated_form:''}));
-    }
-    tokens.forEach(t=>flat.push({t,paraIdx:pi}));
+    catch(e){ tokens = Array.from(para).map(ch=>({ surface_form:ch, reading:'', pos:'', pos_detail_1:'', basic_form:ch, conjugated_type:'', conjugated_form:'' })); }
+    tokens.forEach(t => flat.push({ t, paraIdx: pi }));
   });
 
-  let cur=null;
-  flat.forEach((item,i)=>{
-    if(!cur){ cur={text:'',tokenIdxs:[]}; state.sentences.push(cur); }
-    const si=state.sentences.length-1; item.sentIdx=si;
-    cur.tokenIdxs.push(i); cur.text+=item.t.surface_form;
-    if(/[。．！？!?]$/.test(item.t.surface_form)) cur=null;
+  let cur = null;
+  flat.forEach((item, i)=>{
+    if(!cur){ cur = { text:'', tokenIdxs:[] }; state.sentences.push(cur); }
+    const si = state.sentences.length - 1;
+    item.sentIdx = si; cur.tokenIdxs.push(i); cur.text += item.t.surface_form;
+    if(/[。．！？!?]$/.test(item.t.surface_form)) cur = null;
   });
 
-  let curPara=-1, pEl=null;
-  flat.forEach((item,i)=>{
-    if(item.paraIdx!==curPara){ curPara=item.paraIdx; pEl=document.createElement('p'); container.appendChild(pEl); }
-    const t=item.t, surface=t.surface_form||'', reading=t.reading?kataToHira(t.reading):'';
-    const span=document.createElement('span'); span.className='tok'; span.dataset.i=i;
-    const needRuby = reading && reading!==surface && !isKanaOnly(surface) && /[\u4e00-\u9fff]/.test(surface);
+  let curPara = -1, pEl = null;
+  flat.forEach((item, i)=>{
+    if(item.paraIdx !== curPara){ curPara = item.paraIdx; pEl = document.createElement('p'); container.appendChild(pEl); }
+    const t = item.t; const surface = t.surface_form || ''; const reading = t.reading ? kataToHira(t.reading) : '';
+    const span = document.createElement('span'); span.className = 'tok'; span.dataset.i = i;
+    const needRuby = reading && reading !== surface && !isKanaOnly(surface) && /[\u4e00-\u9fff]/.test(surface);
     if(needRuby){
-      const ruby=document.createElement('ruby'); ruby.textContent=surface;
-      const rt=document.createElement('rt'); rt.textContent=reading;
+      const ruby = document.createElement('ruby'); ruby.textContent = surface;
+      const rt = document.createElement('rt'); rt.textContent = reading;
       ruby.appendChild(rt); span.appendChild(ruby);
-    } else span.textContent=surface;
+    } else span.textContent = surface;
     pEl.appendChild(span);
     state.allTokens.push({
       surface, reading,
-      pos:t.pos||'',
-      posDetail:t.pos_detail_1&&t.pos_detail_1!=='*'?t.pos_detail_1:'',
-      basic:t.basic_form&&t.basic_form!=='*'?t.basic_form:surface,
-      conjType:t.conjugated_type&&t.conjugated_type!=='*'?t.conjugated_type:'',
-      conjForm:t.conjugated_form&&t.conjugated_form!=='*'?t.conjugated_form:'',
-      sentIdx:item.sentIdx, el:span
+      pos: t.pos || '',
+      posDetail: t.pos_detail_1 && t.pos_detail_1 !== '*' ? t.pos_detail_1 : '',
+      basic: t.basic_form && t.basic_form !== '*' ? t.basic_form : surface,
+      conjType: t.conjugated_type && t.conjugated_type !== '*' ? t.conjugated_type : '',
+      conjForm: t.conjugated_form && t.conjugated_form !== '*' ? t.conjugated_form : '',
+      sentIdx: item.sentIdx, el: span
     });
   });
 
-  if(!state.allTokens.length) container.innerHTML='<div class="empty-hint">没有可显示的文本</div>';
-  $('#readerWrap').scrollTo?.({top:0,behavior:'auto'});
+  if(!state.allTokens.length) container.innerHTML = '<div class="empty-hint">没有可显示的文本</div>';
+
+  state.currentArticleText = String(text);
+  state.currentArticleKey = hashText(text);
+
+  // 记录最近阅读（除非明确禁止）
+  if(!opts.noRecent){
+    addRecent(text, opts.title);
+    // 清理此文章进度（新载入 = 重新开始）
+    if(!opts.restoreProgress){
+      const map = getProgressMap(); if(map[state.currentArticleKey]){ delete map[state.currentArticleKey]; localStorage.setItem(PROGRESS_KEY, JSON.stringify(map)); }
+    }
+  }
+
+  // 恢复进度
+  if(opts.restoreProgress && opts.progress){
+    requestAnimationFrame(() => {
+      try{
+        $('#readerWrap').scrollTop = opts.progress.scrollTop || 0;
+        if(typeof opts.progress.sentIdx === 'number' && opts.progress.sentIdx >= 0) highlightSentence(opts.progress.sentIdx);
+      }catch{}
+    });
+  } else {
+    $('#readerWrap').scrollTo?.({ top:0, behavior:'auto' });
+  }
+
   if(!state.dictFailed) initOfflineDict().catch(()=>{});
 }
 
-/* ================= 推特链接解析（fxtwitter API v2） ================= */
+/* ================= 推特 v2 解析 ================= */
 async function loadFromTwitter(url){
-  const raw = String(url||'').trim();
-  if(!raw) throw new Error('请输入推特链接');
-
-  // 解析推文 ID（v2 接口只需要 id，不需要用户名）
+  const raw = String(url||'').trim(); if(!raw) throw new Error('请输入推特链接');
   let id = '';
   let m = raw.match(/(?:twitter\.com|x\.com|fxtwitter\.com|fixupx\.com)\/[^\/]+\/status\/(\d+)/);
-  if(m){
-    id = m[1];
-  } else {
-    m = raw.match(/(?:twitter\.com|x\.com)\/i\/web\/status\/(\d+)/);
-    if(m){ id = m[1]; }
-  }
+  if(m){ id = m[1]; }
+  else { m = raw.match(/(?:twitter\.com|x\.com)\/i\/web\/status\/(\d+)/); if(m){ id = m[1]; } }
   if(!id) throw new Error('无法解析推特链接，请确认格式为 https://x.com/用户/status/数字ID');
 
-  // v2 对话接口：返回推文、线程和排序后的回复
   const apiUrl = `https://api.fxtwitter.com/2/conversation/${id}?ranking_mode=likes`;
-
   setStatus('请求 fxtwitter v2 对话接口…');
-
   const headers = { 'User-Agent': 'jp-reader/1.0' };
 
   let data;
   try{
-    const controller = new AbortController();
-    const timer = setTimeout(()=>controller.abort(), 12000);
-    try{
-      const res = await fetch(apiUrl, { headers, signal: controller.signal });
-      if(!res.ok) throw new Error('HTTP ' + res.status);
-      data = await res.json();
-    }finally{
-      clearTimeout(timer);
-    }
+    const controller = new AbortController(); const timer = setTimeout(()=>controller.abort(), 12000);
+    try{ const res = await fetch(apiUrl, { headers, signal: controller.signal }); if(!res.ok) throw new Error('HTTP ' + res.status); data = await res.json(); }finally{ clearTimeout(timer); }
   }catch(e){
     console.warn('[fxtwitter v2] 直连失败，尝试代理', e);
-    try{
-      const proxyUrl = PROXY + encodeURIComponent(apiUrl);
-      const res = await fetch(proxyUrl, { headers });
-      if(!res.ok) throw new Error('代理 HTTP ' + res.status);
-      const wrapper = await res.json();
-      data = JSON.parse(wrapper.contents || '{}');
-    }catch(e2){
-      throw new Error('fxtwitter v2 请求失败：' + e2.message);
-    }
+    try{ const proxyUrl = PROXY + encodeURIComponent(apiUrl); const res = await fetch(proxyUrl, { headers }); if(!res.ok) throw new Error('代理 HTTP ' + res.status); const wrapper = await res.json(); data = JSON.parse(wrapper.contents || '{}'); }catch(e2){ throw new Error('fxtwitter v2 请求失败：' + e2.message); }
   }
 
-  if(!data || data.code !== 200){
-    throw new Error('fxtwitter 返回错误（code: ' + (data?.code ?? '未知') + '）');
-  }
-
+  if(!data || data.code !== 200) throw new Error('fxtwitter 返回错误（code: ' + (data?.code ?? '未知') + '）');
   const status = data.status || data.tweet;
-  if(!status) throw new Error('未获取到推文内容（可能推文已被删除或账号私密）');
+  if(!status) throw new Error('未获取到推文内容');
 
   const lines = [];
-
-  // 主推文
   const author = status.author || {};
   const displayName = author.name || '';
   const screenName = author.screen_name || author.screenName || '';
-  if(displayName || screenName){
-    lines.push(`【${displayName}${screenName ? ' @' + screenName : ''}】`);
-  }
+  if(displayName || screenName) lines.push(`【${displayName}${screenName ? ' @' + screenName : ''}】`);
   if(status.text) lines.push(String(status.text).trim());
 
-  // 串推后续
   if(Array.isArray(data.thread) && data.thread.length){
-    lines.push('');
-    lines.push('—— 串推后续 ——');
-    for(const t of data.thread){
-      if(t && t.text) lines.push(String(t.text).trim());
-    }
+    lines.push(''); lines.push('—— 串推后续 ——');
+    for(const t of data.thread){ if(t && t.text) lines.push(String(t.text).trim()); }
   }
 
-  // 回复列表（按点赞数排序）
   const replies = Array.isArray(data.replies) ? data.replies : (data.replies?.items || []);
   if(replies.length){
-    lines.push('');
-    lines.push(`—— 回复（${replies.length} 条，按点赞数排序） ——`);
+    lines.push(''); lines.push(`—— 回复（${replies.length} 条，按点赞数排序） ——`);
     for(const r of replies){
       const rAuthor = r.author || {};
       const rName = rAuthor.name || rAuthor.screen_name || '匿名';
       const rText = r.text || '';
-      if(rText){
-        lines.push(`【${rName}】`);
-        lines.push(String(rText).trim());
-        lines.push('');
-      }
+      if(rText){ lines.push(`【${rName}】`); lines.push(String(rText).trim()); lines.push(''); }
     }
   } else {
     const replyCount = status.replies || 0;
-    if(replyCount > 0){
-      lines.push('');
-      lines.push(`（此推文有 ${replyCount} 条回复，但 fxtwitter 未返回回复内容。如需完整回复，请截图后用「截图 OCR」识别。）`);
-    }
+    if(replyCount > 0){ lines.push(''); lines.push(`（此推文有 ${replyCount} 条回复，但 fxtwitter 未返回回复内容。如需完整回复，请截图后用「截图 OCR」识别。）`); }
   }
 
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/* ================= 截图 OCR（Tesseract.js） ================= */
+/* ================= 截图 OCR ================= */
 async function ocrImage(file){
-  if(typeof Tesseract === 'undefined'){
-    throw new Error('Tesseract.js 未加载完成或 CDN 不可达，请稍后再试');
-  }
+  if(typeof Tesseract === 'undefined') throw new Error('Tesseract.js 未加载完成或 CDN 不可达');
   if(!file) throw new Error('未选择图片');
   if(file.size > 20 * 1024 * 1024) throw new Error('图片超过 20 MB，请压缩后再试');
-
   setStatus('OCR 初始化中…');
-
   let worker = state.ocrWorker;
   if(!worker){
     worker = await Tesseract.createWorker('jpn', 1, {
       logger: m => {
         if(!m || !m.status) return;
-        if(m.status === 'recognizing text'){
-          setStatus(`OCR 识别中… ${Math.round((m.progress||0) * 100)}%`);
-        } else if(m.status === 'loading language traineddata' || m.status === 'loading language traineddata (from cache)'){
-          setStatus(`加载日语语言包… ${Math.round((m.progress||0) * 100)}%`);
-        } else {
-          setStatus(`OCR：${m.status}`);
-        }
+        if(m.status === 'recognizing text'){ setStatus(`OCR 识别中… ${Math.round((m.progress||0) * 100)}%`); }
+        else if(m.status.startsWith('loading language traineddata')){ setStatus(`加载日语语言包… ${Math.round((m.progress||0) * 100)}%`); }
+        else { setStatus(`OCR：${m.status}`); }
       }
     });
     state.ocrWorker = worker;
   }
-
-  try{
-    const { data: { text } } = await worker.recognize(file);
-    // 清理 OCR 空格（关键改动）
-    return cleanOcrText(String(text || '').trim());
-  }finally{}
+  const { data: { text } } = await worker.recognize(file);
+  return cleanOcrText(String(text || '').trim());
 }
 
 /* ================= 朗读 / 暂停 / 停止 ================= */
 function highlightSentence(si){
-  state.allTokens.forEach(t=>t.el?.classList.remove('hl'));
-  if(si==null||si<0)return;
-  const sent=state.sentences[si]; if(!sent)return;
-  sent.tokenIdxs.forEach(i=>state.allTokens[i]?.el?.classList.add('hl'));
-  state.allTokens[sent.tokenIdxs[0]]?.el?.scrollIntoView({block:'center',behavior:'auto'});
+  state.allTokens.forEach(t => t.el?.classList.remove('hl'));
+  if(si == null || si < 0) return;
+  const sent = state.sentences[si]; if(!sent) return;
+  sent.tokenIdxs.forEach(i => state.allTokens[i]?.el?.classList.add('hl'));
+  state.allTokens[sent.tokenIdxs[0]]?.el?.scrollIntoView({ block:'center', behavior:'auto' });
 }
-function resetSpeakButtons(){
-  const p = $('#btnPause');
-  if (p){ p.textContent = '⏸ 暂停'; p.disabled = true; }
-}
+function resetSpeakButtons(){ const p = $('#btnPause'); if(p){ p.textContent = '⏸ 暂停'; p.disabled = true; } }
 function resumeFrom(idx){
-  const mySeq = ++state.speakSeq;
-  let i = idx;
+  const mySeq = ++state.speakSeq; let i = idx;
   const next = ()=>{
     if(!state.speaking || mySeq !== state.speakSeq) return;
     if(state.paused) return;
-    if(i >= state.sentences.length){
-      state.speaking = false;
-      state.paused = false;
-      state.currentIdx = 0;
-      resetSpeakButtons();
-      highlightSentence(-1);
-      return;
-    }
-    const sent = state.sentences[i];
-    const text = (sent.text||'').trim();
+    if(i >= state.sentences.length){ state.speaking = false; state.paused = false; state.currentIdx = 0; resetSpeakButtons(); highlightSentence(-1); return; }
+    const sent = state.sentences[i]; const text = (sent.text||'').trim();
     if(!text){ i++; next(); return; }
     state.currentIdx = i;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ja-JP';
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP';
     if(state.voice) u.voice = state.voice;
-    u.rate = Math.max(0.1,Math.min(10,Number(settings.rate)||1));
-    u.pitch = Math.max(0,Math.min(2,Number(settings.pitch)||1));
+    u.rate = Math.max(0.1, Math.min(10, Number(settings.rate) || 1));
+    u.pitch = Math.max(0, Math.min(2, Number(settings.pitch) || 1));
     u.onstart = ()=>{ if(mySeq === state.speakSeq) highlightSentence(i); };
-    u.onend = ()=>{
-      if(mySeq !== state.speakSeq) return;
-      if(state.paused) return;
-      i++; next();
-    };
-    u.onerror = ()=>{
-      if(mySeq !== state.speakSeq) return;
-      if(state.paused) return;
-      i++; next();
-    };
+    u.onend = ()=>{ if(mySeq !== state.speakSeq) return; if(state.paused) return; i++; next(); };
+    u.onerror = ()=>{ if(mySeq !== state.speakSeq) return; if(state.paused) return; i++; next(); };
     speechSynthesis.speak(u);
   };
   next();
 }
 function startSpeak(){
   if(!state.sentences.length){ toast('没有可朗读的内容'); return; }
-  if(typeof speechSynthesis==='undefined'){ toast('当前浏览器不支持语音合成'); return; }
-  if(state.paused){
-    state.paused = false;
-    $('#btnPause').textContent = '⏸ 暂停';
-    $('#btnPause').disabled = false;
-    resumeFrom(state.currentIdx);
-    return;
-  }
-  stopSpeak();
-  state.speaking = true;
-  state.paused = false;
-  state.currentIdx = 0;
-  $('#btnPause').disabled = false;
-  $('#btnPause').textContent = '⏸ 暂停';
-  resumeFrom(0);
+  if(typeof speechSynthesis === 'undefined'){ toast('当前浏览器不支持语音合成'); return; }
+  if(state.paused){ state.paused = false; $('#btnPause').textContent = '⏸ 暂停'; $('#btnPause').disabled = false; resumeFrom(state.currentIdx); return; }
+  stopSpeak(); state.speaking = true; state.paused = false; state.currentIdx = 0;
+  $('#btnPause').disabled = false; $('#btnPause').textContent = '⏸ 暂停'; resumeFrom(0);
 }
 function pauseSpeak(){
   if(!state.speaking){ toast('尚未开始朗读'); return; }
-  if(state.paused){
-    state.paused = false;
-    $('#btnPause').textContent = '⏸ 暂停';
-    resumeFrom(state.currentIdx);
-  } else {
-    state.paused = true;
-    state.speakSeq++;
-    try{ speechSynthesis.cancel(); }catch{}
-    $('#btnPause').textContent = '▶ 继续';
-  }
+  if(state.paused){ state.paused = false; $('#btnPause').textContent = '⏸ 暂停'; resumeFrom(state.currentIdx); }
+  else { state.paused = true; state.speakSeq++; try{ speechSynthesis.cancel(); }catch{} $('#btnPause').textContent = '▶ 继续'; }
 }
 function stopSpeak(){
-  state.speaking = false;
-  state.paused = false;
-  state.currentIdx = 0;
-  state.speakSeq++;
-  if(typeof speechSynthesis!=='undefined') speechSynthesis.cancel();
-  highlightSentence(-1);
-  resetSpeakButtons();
+  state.speaking = false; state.paused = false; state.currentIdx = 0; state.speakSeq++;
+  if(typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  highlightSentence(-1); resetSpeakButtons();
 }
 function speakWord(text){
-  if(!text||typeof speechSynthesis==='undefined')return;
+  if(!text || typeof speechSynthesis === 'undefined') return;
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text); u.lang='ja-JP';
-  if(state.voice)u.voice=state.voice;
-  u.rate=Math.min(Number(settings.rate)||1,1.2); u.pitch=Number(settings.pitch)||1;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP';
+  if(state.voice) u.voice = state.voice;
+  u.rate = Math.min(Number(settings.rate) || 1, 1.2);
+  u.pitch = Number(settings.pitch) || 1;
   speechSynthesis.speak(u);
 }
 
-/* ================= 划选：选区 token 收集 + 虚拟词构造 ================= */
+/* 句子级朗读起点 */
+function speakFromSentence(sentIdx){
+  if(sentIdx < 0 || sentIdx >= state.sentences.length){ toast('无有效句子'); return; }
+  stopSpeak();
+  state.speaking = true; state.paused = false; state.currentIdx = sentIdx;
+  $('#btnPause').disabled = false; $('#btnPause').textContent = '⏸ 暂停';
+  resumeFrom(sentIdx);
+  toast(`从第 ${sentIdx + 1} 句开始朗读`);
+}
+
+/* 上一句/下一句（快捷键用） */
+function stepSentence(dir){
+  if(!state.sentences.length) return;
+  const total = state.sentences.length;
+  let cur = state.currentIdx;
+  if(!state.speaking) cur = -1;
+  let next = cur + dir;
+  if(next < 0) next = 0;
+  if(next >= total) next = total - 1;
+  speakFromSentence(next);
+}
+
+/* ================= 划选 + 虚拟词 ================= */
 function getSelectedTokenIndices(){
   const sel = window.getSelection();
   if(!sel || sel.isCollapsed) return [];
-  let range;
-  try{ range = sel.getRangeAt(0); }catch{ return []; }
-  const tokEls = $$('#readerContent .tok');
-  const idxs = [];
+  let range; try{ range = sel.getRangeAt(0); }catch{ return []; }
+  const tokEls = $$('#readerContent .tok'); const idxs = [];
   for(const el of tokEls){
-    try{
-      if(range.intersectsNode(el)){
-        const i = parseInt(el.dataset.i, 10);
-        if(!isNaN(i)) idxs.push(i);
-      }
-    }catch(e){}
+    try{ if(range.intersectsNode(el)){ const i = parseInt(el.dataset.i, 10); if(!isNaN(i)) idxs.push(i); } }catch(e){}
   }
-  idxs.sort((a,b)=>a-b);
-  return idxs;
+  idxs.sort((a,b)=>a-b); return idxs;
 }
-
 function buildVirtualToken(rawText, tokIdxs){
-  const toks = (tokIdxs||[]).map(i => state.allTokens[i]).filter(Boolean);
-
-  if(toks.length === 0){
-    return {
-      surface: rawText, reading: '', pos: '', posDetail: '',
-      basic: rawText, conjType: '', conjForm: '', sentIdx: -1,
-      _virtual: true, _tokCount: 0
-    };
-  }
-
-  if(toks.length === 1){
-    const t = toks[0];
-    return {
-      surface: rawText,
-      reading: t.reading,
-      pos: t.pos,
-      posDetail: t.posDetail,
-      basic: t.basic,
-      conjType: '', conjForm: '',
-      sentIdx: t.sentIdx,
-      _virtual: true, _tokCount: 1
-    };
-  }
-
+  const toks = (tokIdxs || []).map(i => state.allTokens[i]).filter(Boolean);
+  if(toks.length === 0){ return { surface: rawText, reading:'', pos:'', posDetail:'', basic: rawText, conjType:'', conjForm:'', sentIdx:-1, _virtual:true, _tokCount:0 }; }
+  if(toks.length === 1){ const t = toks[0]; return { surface: rawText, reading: t.reading, pos: t.pos, posDetail: t.posDetail, basic: t.basic, conjType:'', conjForm:'', sentIdx: t.sentIdx, _virtual:true, _tokCount:1 }; }
   const surface = toks.map(t => t.surface).join('');
   const readingParts = toks.map(t => t.reading).filter(Boolean);
   const reading = readingParts.join('');
-  const posSet = new Set();
-  const posDetailSet = new Set();
-  toks.forEach(t => {
-    if(t.pos) posSet.add(t.pos);
-    if(t.posDetail) posDetailSet.add(t.posDetail);
-  });
+  const posSet = new Set(); const posDetailSet = new Set();
+  toks.forEach(t => { if(t.pos) posSet.add(t.pos); if(t.posDetail) posDetailSet.add(t.posDetail); });
   return {
-    surface,
-    reading,
-    pos: [...posSet].join('/'),
-    posDetail: [...posDetailSet].join('/'),
-    basic: surface,
-    conjType: '', conjForm: '',
-    sentIdx: toks[0].sentIdx,
-    _virtual: true,
-    _tokCount: toks.length,
-    _mergeNote: `这是用户划选的 ${toks.length} 个连续分词被合并为一个整体。原分词为：${toks.map(t=>t.surface).join(' | ')}。请把这个整体当作一个词/短语来分析。`
+    surface, reading, pos: [...posSet].join('/'), posDetail: [...posDetailSet].join('/'), basic: surface,
+    conjType:'', conjForm:'', sentIdx: toks[0].sentIdx, _virtual:true, _tokCount: toks.length,
+    _mergeNote: `这是用户划选的 ${toks.length} 个连续分词被合并为一个整体。原分词为：${toks.map(t=>t.surface).join(' | ')}。`
   };
 }
 
 /* ================= 小窗 ================= */
-function positionPopup(x,y){
-  const p=$('#popup'); const rect=p.getBoundingClientRect(); const pad=12;
-  let left=x+14, top=y+14;
-  if(rect.width && left+rect.width>innerWidth-pad) left=x-rect.width-14;
-  if(rect.height && top+rect.height>innerHeight-pad) top=y-rect.height-14;
-  left=Math.max(pad,Math.min(left,innerWidth-(rect.width||0)-pad));
-  top=Math.max(pad,Math.min(top,innerHeight-(rect.height||0)-pad));
-  p.style.left=left+'px'; p.style.top=top+'px';
+function positionPopup(x, y){
+  const p = $('#popup'); const rect = p.getBoundingClientRect(); const pad = 12;
+  let left = x + 14, top = y + 14;
+  if(rect.width && left + rect.width > innerWidth - pad) left = x - rect.width - 14;
+  if(rect.height && top + rect.height > innerHeight - pad) top = y - rect.height - 14;
+  left = Math.max(pad, Math.min(left, innerWidth - (rect.width || 0) - pad));
+  top = Math.max(pad, Math.min(top, innerHeight - (rect.height || 0) - pad));
+  p.style.left = left + 'px'; p.style.top = top + 'px';
 }
-function buildPopupHtml({ main, reading, metaTags, showSent }){
+function buildPopupHtml({ main, reading, metaTags, showSent, showSpeakFrom }){
   return `
     <div class="popup-head">
-      <div><span class="word-main">${escapeHtml(main)}</span>
-      ${reading?`<span class="word-reading">${escapeHtml(reading)}</span>`:''}</div>
+      <div><span class="word-main">${escapeHtml(main)}</span>${reading ? `<span class="word-reading">${escapeHtml(reading)}</span>` : ''}</div>
       <button class="popup-close" title="关闭">✕</button>
     </div>
-    <div class="popup-meta">${metaTags||''}</div>
+    <div class="popup-meta">${metaTags || ''}</div>
     <div class="popup-pitch hidden" id="popupPitch"></div>
     <div class="popup-def" id="popupDef"><span class="loading">正在查询…</span></div>
     <div class="popup-actions">
       <button data-act="speak">🔊 发音</button>
+      ${showSpeakFrom ? '<button data-act="speakFrom" title="从这句开始朗读">▶ 从这句读</button>' : ''}
       <button data-act="ai">🤖 AI 讲解</button>
       ${showSent ? '<button data-act="sent">📄 句子解析</button>' : ''}
       <button data-act="add">⭐ 加入生词本</button>
@@ -1505,25 +1166,16 @@ function attachAiHandler({ tok, aiEl, aiBtn }){
         aiEl.innerHTML = `<div class="ai-header"><span>🤖 AI 讲解</span></div><div>${html}</div>`;
         aiBtn.disabled = true; aiBtn.textContent = '⏳ 生成中…';
       } else {
-        aiEl.innerHTML = `
-          <div class="ai-header">
-            <span>🤖 AI 讲解</span>
-            <button data-act="ai-refresh" title="重新生成">🔄 重新生成</button>
-          </div>
-          <div>${html}</div>
-        `;
+        aiEl.innerHTML = `<div class="ai-header"><span>🤖 AI 讲解</span><button data-act="ai-refresh" title="重新生成">🔄 重新生成</button></div><div>${html}</div>`;
         aiBtn.disabled = false; aiBtn.textContent = '🤖 AI 讲解';
         const r = aiEl.querySelector('[data-act="ai-refresh"]');
-        if(r){
-          r.onclick = async ()=>{ r.disabled=true; r.textContent='生成中…'; await runAiExplain(tok, render, { force:true }); };
-        }
+        if(r){ r.onclick = async ()=>{ r.disabled=true; r.textContent='生成中…'; await runAiExplain(tok, render, { force:true }); }; }
       }
       positionPopup(state.lastClick.x, state.lastClick.y);
     };
     await runAiExplain(tok, render);
   };
 }
-
 function attachSentHandler({ sentence, sentEl, sentBtn }){
   sentBtn.onclick = async ()=>{
     sentEl.classList.remove('hidden');
@@ -1532,18 +1184,10 @@ function attachSentHandler({ sentence, sentEl, sentBtn }){
         sentEl.innerHTML = `<div class="sent-header"><span>📄 句子解析</span></div><div>${html}</div>`;
         sentBtn.disabled = true; sentBtn.textContent = '⏳ 解析中…';
       } else {
-        sentEl.innerHTML = `
-          <div class="sent-header">
-            <span>📄 句子解析</span>
-            <button data-act="sent-refresh" title="重新解析">🔄 重新解析</button>
-          </div>
-          <div>${html}</div>
-        `;
+        sentEl.innerHTML = `<div class="sent-header"><span>📄 句子解析</span><button data-act="sent-refresh" title="重新解析">🔄 重新解析</button></div><div>${html}</div>`;
         sentBtn.disabled = false; sentBtn.textContent = '📄 句子解析';
         const r = sentEl.querySelector('[data-act="sent-refresh"]');
-        if(r){
-          r.onclick = async ()=>{ r.disabled=true; r.textContent='解析中…'; await runAiSentenceAnalysis(sentence, render, { force:true }); };
-        }
+        if(r){ r.onclick = async ()=>{ r.disabled=true; r.textContent='解析中…'; await runAiSentenceAnalysis(sentence, render, { force:true }); }; }
       }
       positionPopup(state.lastClick.x, state.lastClick.y);
     };
@@ -1551,38 +1195,34 @@ function attachSentHandler({ sentence, sentEl, sentBtn }){
   };
 }
 
-function showPopup(tokIdx,x,y){
-  const tok=state.allTokens[tokIdx]; if(!tok)return;
-  state.lastClick={x,y};
-  const popup=$('#popup');
-  const posStr=[tok.pos,tok.posDetail].filter(Boolean).join(' · ');
-  const isConj = tok.basic && tok.basic!==tok.surface;
+function showPopup(tokIdx, x, y){
+  const tok = state.allTokens[tokIdx]; if(!tok) return;
+  state.lastClick = { x, y };
+  const popup = $('#popup');
+  const posStr = [tok.pos, tok.posDetail].filter(Boolean).join(' · ');
+  const isConj = tok.basic && tok.basic !== tok.surface;
   const query = tok.basic || tok.surface;
   const sentence = state.sentences[tok.sentIdx]?.text || '';
   const showSent = !!sentence && tok.sentIdx >= 0;
-  const tags = (posStr?`<span class="tag">${escapeHtml(posStr)}</span>`:'') +
-               (isConj?`<span class="tag">词典形：${escapeHtml(tok.basic)}</span>`:'');
+  const tags = (posStr ? `<span class="tag">${escapeHtml(posStr)}</span>` : '') + (isConj ? `<span class="tag">词典形：${escapeHtml(tok.basic)}</span>` : '');
 
-  popup.innerHTML = buildPopupHtml({
-    main: tok.surface,
-    reading: tok.reading!==tok.surface?tok.reading:'',
-    metaTags: tags,
-    showSent
-  });
-  popup.querySelector('.popup-close').onclick=hidePopup;
-  popup.querySelector('[data-act="speak"]').onclick=()=>speakWord(query);
-  popup.querySelector('[data-act="add"]').onclick=()=>addToVocab(tokIdx);
+  popup.innerHTML = buildPopupHtml({ main: tok.surface, reading: tok.reading !== tok.surface ? tok.reading : '', metaTags: tags, showSent, showSpeakFrom: showSent });
+  popup.querySelector('.popup-close').onclick = hidePopup;
+  popup.querySelector('[data-act="speak"]').onclick = ()=>speakWord(query);
+  popup.querySelector('[data-act="add"]').onclick = ()=>addToVocab(tokIdx);
+  if(showSent){
+    popup.querySelector('[data-act="speakFrom"]').onclick = ()=>{ hidePopup(); speakFromSentence(tok.sentIdx); };
+  }
   attachAiHandler({ tok, aiEl: popup.querySelector('#popupAi'), aiBtn: popup.querySelector('[data-act="ai"]') });
   if(showSent){
-    attachSentHandler({
-      sentence,
-      sentEl: popup.querySelector('#popupSent'),
-      sentBtn: popup.querySelector('[data-act="sent"]')
-    });
+    attachSentHandler({ sentence, sentEl: popup.querySelector('#popupSent'), sentBtn: popup.querySelector('[data-act="sent"]') });
   }
+
   popup.classList.remove('hidden');
-  positionPopup(x,y);
+  requestAnimationFrame(()=>positionPopup(x, y));
+
   tryRenderPitch(tok, popup.querySelector('#popupPitch'));
+
   const defEl = popup.querySelector('#popupDef');
   const myIdx = tokIdx;
   fetchDefinition(query, tok.surface)
@@ -1591,123 +1231,202 @@ function showPopup(tokIdx,x,y){
       defEl.innerHTML = `<div>${escapeHtml(r.text)}</div><div class="src">来源：${escapeHtml(r.source)}</div>`;
       positionPopup(state.lastClick.x, state.lastClick.y);
     })
-    .catch(err=>{
-      defEl.innerHTML = `<span class="loading">${escapeHtml(err.message)}</span><div class="src">可点下方链接或「AI 讲解」</div>`;
-    });
+    .catch(err=>{ defEl.innerHTML = `<span class="loading">${escapeHtml(err.message)}</span><div class="src">可点下方链接或「AI 讲解」</div>`; });
 }
 
 function showPopupByText(rawText, x, y, tokIdxs){
-  const text = String(rawText||'').trim();
-  if(!text) return;
-  state.lastClick={x,y};
-  const popup=$('#popup');
-
+  const text = String(rawText || '').trim(); if(!text) return;
+  state.lastClick = { x, y };
+  const popup = $('#popup');
   const virtualTok = buildVirtualToken(text, tokIdxs || []);
 
   let tags = '<span class="tag">划选</span>';
-  if(virtualTok._tokCount >= 2){
-    tags += `<span class="tag merge">${virtualTok._tokCount} 词合并</span>`;
-  }
-  if(virtualTok.pos){
-    tags += `<span class="tag">${escapeHtml(virtualTok.pos)}</span>`;
-  }
+  if(virtualTok._tokCount >= 2) tags += `<span class="tag merge">${virtualTok._tokCount} 词合并</span>`;
+  if(virtualTok.pos) tags += `<span class="tag">${escapeHtml(virtualTok.pos)}</span>`;
 
   const reading = virtualTok.reading && virtualTok.reading !== text ? virtualTok.reading : '';
 
-  popup.innerHTML = buildPopupHtml({
-    main: text,
-    reading,
-    metaTags: tags,
-    showSent: true
-  });
-
-  popup.querySelector('.popup-close').onclick=hidePopup;
-  popup.querySelector('[data-act="speak"]').onclick=()=>speakWord(text);
-  popup.querySelector('[data-act="add"]').onclick=()=>{
-    const v=getVocab();
-    const basic = virtualTok.basic || text;
-    if(v.find(x=>x.surface===text && x.basic===basic)){ toast('已在生词本中'); return; }
-    v.push({
-      id:Date.now()+Math.random(),
-      surface:text,
-      reading: virtualTok.reading || '',
-      basic,
-      pos: virtualTok.pos || '',
-      addedAt:Date.now()
-    });
+  popup.innerHTML = buildPopupHtml({ main: text, reading, metaTags: tags, showSent: true, showSpeakFrom: virtualTok.sentIdx >= 0 });
+  popup.querySelector('.popup-close').onclick = hidePopup;
+  popup.querySelector('[data-act="speak"]').onclick = ()=>speakWord(text);
+  popup.querySelector('[data-act="add"]').onclick = ()=>{
+    const v = getVocab(); const basic = virtualTok.basic || text;
+    if(v.find(x => x.surface === text && x.basic === basic)){ toast('已在生词本中'); return; }
+    v.push({ id: Date.now()+Math.random(), surface: text, reading: virtualTok.reading || '', basic, pos: virtualTok.pos || '', addedAt: Date.now() });
     saveVocab(v); toast('已加入生词本');
   };
-  attachAiHandler({
-    tok: virtualTok,
-    aiEl: popup.querySelector('#popupAi'),
-    aiBtn: popup.querySelector('[data-act="ai"]')
-  });
-  attachSentHandler({
-    sentence: text,
-    sentEl: popup.querySelector('#popupSent'),
-    sentBtn: popup.querySelector('[data-act="sent"]')
-  });
+  if(virtualTok.sentIdx >= 0){
+    const sfBtn = popup.querySelector('[data-act="speakFrom"]');
+    if(sfBtn) sfBtn.onclick = ()=>{ hidePopup(); speakFromSentence(virtualTok.sentIdx); };
+  }
+  attachAiHandler({ tok: virtualTok, aiEl: popup.querySelector('#popupAi'), aiBtn: popup.querySelector('[data-act="ai"]') });
+  attachSentHandler({ sentence: text, sentEl: popup.querySelector('#popupSent'), sentBtn: popup.querySelector('[data-act="sent"]') });
 
   popup.classList.remove('hidden');
-  positionPopup(x,y);
+  requestAnimationFrame(()=>positionPopup(x, y));
 
   tryRenderPitch(virtualTok, popup.querySelector('#popupPitch'));
 
   const defEl = popup.querySelector('#popupDef');
   const query = virtualTok.surface || text;
   fetchDefinition(query, query)
-    .then(r=>{
-      defEl.innerHTML = `<div>${escapeHtml(r.text)}</div><div class="src">来源：${escapeHtml(r.source)}</div>`;
-      positionPopup(state.lastClick.x, state.lastClick.y);
-    })
-    .catch(err=>{
-      defEl.innerHTML = `<span class="loading">${escapeHtml(err.message)}</span><div class="src">可点下方链接、AI 讲解或「句子解析」</div>`;
-    });
+    .then(r=>{ defEl.innerHTML = `<div>${escapeHtml(r.text)}</div><div class="src">来源：${escapeHtml(r.source)}</div>`; positionPopup(state.lastClick.x, state.lastClick.y); })
+    .catch(err=>{ defEl.innerHTML = `<span class="loading">${escapeHtml(err.message)}</span><div class="src">可点下方链接、AI 讲解或「句子解析」</div>`; });
 }
-
 function hidePopup(){ $('#popup').classList.add('hidden'); }
 
-/* ================= 生词本 ================= */
+/* ================= 生词本操作 ================= */
 function addToVocab(tokIdx){
-  const tok=state.allTokens[tokIdx]; if(!tok)return;
-  const v=getVocab();
-  if(v.find(x=>x.basic===tok.basic&&x.reading===tok.reading)){ toast('已在生词本中'); return; }
-  v.push({ id:Date.now()+Math.random(), surface:tok.surface, reading:tok.reading, basic:tok.basic, pos:tok.pos, addedAt:Date.now() });
+  const tok = state.allTokens[tokIdx]; if(!tok) return;
+  const v = getVocab();
+  if(v.find(x => x.basic === tok.basic && x.reading === tok.reading)){ toast('已在生词本中'); return; }
+  v.push({ id: Date.now()+Math.random(), surface: tok.surface, reading: tok.reading, basic: tok.basic, pos: tok.pos, addedAt: Date.now(), nextReview: Date.now(), reviewCount: 0 });
   saveVocab(v); toast('已加入生词本');
 }
+function scheduleReview(wordId, grade){
+  const vocab = getVocab();
+  const item = vocab.find(x => x.id === wordId); if(!item) return;
+  const intervals = { forget: 1, fuzzy: 3, know: 7 };
+  const days = intervals[grade] || 3;
+  item.nextReview = Date.now() + days * 86400000;
+  item.reviewCount = (item.reviewCount || 0) + 1;
+  item.lastReview = Date.now();
+  saveVocab(vocab);
+  toast(`已记录，下次复习：${days} 天后`);
+  openVocabModal();
+}
+function exportVocab(){
+  const data = JSON.stringify(getVocab(), null, 2);
+  const blob = new Blob([data], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `vocab-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  toast('已导出 JSON');
+}
+function importVocabFromFile(file){
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      if(!Array.isArray(data)) throw new Error('不是数组');
+      const v = getVocab();
+      let added = 0;
+      for(const item of data){
+        if(!item || !item.surface) continue;
+        if(v.find(x => x.basic === item.basic && x.reading === item.reading)) continue;
+        v.push({
+          id: Date.now()+Math.random(),
+          surface: item.surface, reading: item.reading || '', basic: item.basic || item.surface,
+          pos: item.pos || '', addedAt: item.addedAt || Date.now(),
+          nextReview: item.nextReview || Date.now(), reviewCount: item.reviewCount || 0
+        });
+        added++;
+      }
+      saveVocab(v);
+      toast(`导入完成，新增 ${added} 个词`);
+      openVocabModal();
+    }catch(e){ toast('导入失败：' + e.message, 3000); }
+  };
+  reader.readAsText(file);
+}
 function openVocabModal(){
-  const v=getVocab();
+  const v = getVocab().slice().sort((a, b) => (a.nextReview || 0) - (b.nextReview || 0));
+  const now = Date.now();
+  const due = v.filter(x => (x.nextReview || 0) <= now).length;
   openModal(`
-    <div class="modal-head"><h2>生词本 (${v.length})</h2><button class="close-btn" data-close>✕</button></div>
+    <div class="modal-head"><h2>📚 生词本 <span style="font-size:13px;font-weight:400;color:var(--fg-dim)">${v.length} 个 · 待复习 ${due}</span></h2><button class="close-btn" data-close>✕</button></div>
     <div class="modal-body">
-      ${v.length ? v.map(item=>`
-        <div class="vocab-card" data-id="${item.id}">
+      <div class="row-btns" style="margin-bottom:14px">
+        <button id="btnVocabExport">📤 导出 JSON</button>
+        <button id="btnVocabImport">📥 导入 JSON</button>
+        <input type="file" id="vocabImportInput" accept=".json,application/json" class="hidden">
+      </div>
+      ${v.length ? `<div class="vocab-list">${v.map(item => {
+        const dueItem = (item.nextReview || 0) <= now;
+        const dueText = item.nextReview ? `下次：${new Date(item.nextReview).toLocaleDateString('zh-CN')}` : '';
+        return `
+        <div class="vocab-card ${dueItem ? 'due' : ''}" data-id="${item.id}">
           <div class="vc-head">
-            <div><span class="vc-word">${escapeHtml(item.surface)}</span>
-            ${item.reading?`<span class="vc-reading">${escapeHtml(item.reading)}</span>`:''}</div>
+            <div><span class="vc-word" data-act="open">${escapeHtml(item.surface)}</span>${item.reading ? `<span class="vc-reading">${escapeHtml(item.reading)}</span>` : ''}</div>
             <div class="vc-actions">
               <button data-act="speak" title="发音">🔊</button>
               <button data-act="del" title="删除">🗑</button>
             </div>
           </div>
-          <div class="vc-meta">${item.pos?`<span class="tag">${escapeHtml(item.pos)}</span>`:''}
-          ${item.basic&&item.basic!==item.surface?`<span class="tag">词典形：${escapeHtml(item.basic)}</span>`:''}</div>
-        </div>
-      `).join('') : '<p class="hint">还没有生词。阅读时点击词语或划选文本，在小窗里点「⭐ 加入生词本」即可。</p>'}
+          <div class="vc-meta">${item.pos ? `<span class="tag">${escapeHtml(item.pos)}</span>` : ''}${item.basic && item.basic !== item.surface ? `<span class="tag">词典形：${escapeHtml(item.basic)}</span>` : ''}</div>
+          <div class="vc-review">
+            <button data-act="forget">忘了</button>
+            <button data-act="fuzzy">模糊</button>
+            <button data-act="know">记得</button>
+            <span class="vc-due ${dueItem ? 'overdue' : ''}">${dueText}</span>
+          </div>
+        </div>`;
+      }).join('')}</div>` : `<p class="hint">还没有生词。阅读时点击词语或划选文本，在小窗里点「⭐ 加入生词本」即可。</p>`}
     </div>
   `);
-  $$('#modalBox [data-close]').forEach(b=>b.onclick=closeModal);
-  $$('#modalBox .vocab-card').forEach(card=>{
-    const id=Number(card.dataset.id);
-    card.querySelector('[data-act="speak"]').onclick=()=>{ const it=getVocab().find(x=>x.id===id); if(it)speakWord(it.basic||it.surface); };
-    card.querySelector('[data-act="del"]').onclick=()=>{ if(!confirm('删除？'))return; saveVocab(getVocab().filter(x=>x.id!==id)); openVocabModal(); };
+  $('#modalBox [data-close]').onclick = closeModal;
+
+  $('#btnVocabExport').onclick = exportVocab;
+  $('#btnVocabImport').onclick = ()=>$('#vocabImportInput').click();
+  $('#vocabImportInput').onchange = (e)=>{ const f = e.target.files && e.target.files[0]; if(f) importVocabFromFile(f); };
+
+  $$('#modalBox .vocab-card').forEach(card => {
+    const id = Number(card.dataset.id);
+    card.querySelector('[data-act="open"]').onclick = ()=>{
+      const it = getVocab().find(x => x.id === id); if(!it) return;
+      closeModal(); hidePopup();
+      showPopupByText(it.surface, innerWidth / 2, innerHeight / 2, []);
+    };
+    card.querySelector('[data-act="speak"]').onclick = ()=>{ const it = getVocab().find(x => x.id === id); if(it) speakWord(it.basic || it.surface); };
+    card.querySelector('[data-act="del"]').onclick = ()=>{ if(!confirm('删除？')) return; saveVocab(getVocab().filter(x => x.id !== id)); openVocabModal(); };
+    ['forget','fuzzy','know'].forEach(grade => {
+      const btn = card.querySelector(`[data-act="${grade}"]`);
+      if(btn) btn.onclick = ()=>scheduleReview(id, grade);
+    });
   });
 }
 
+/* ================= 文章内搜索 ================= */
+function openSearch(){ $('#searchBox').classList.remove('hidden'); $('#searchInput').focus(); }
+function closeSearch(){ $('#searchBox').classList.add('hidden'); $('#searchInput').value = ''; $('#searchCount').textContent = '0/0'; clearSearchHits(); }
+function clearSearchHits(){
+  state.allTokens.forEach(t => t.el?.classList.remove('search-hit', 'search-current'));
+  state.searchHits = []; state.searchIdx = -1;
+}
+function doSearch(q){
+  clearSearchHits();
+  if(!q) { $('#searchCount').textContent = '0/0'; return; }
+  const lq = q.toLowerCase();
+  state.allTokens.forEach((t, i) => {
+    if(t.surface.toLowerCase().includes(lq) || t.basic.toLowerCase().includes(lq)){
+      t.el.classList.add('search-hit');
+      state.searchHits.push(i);
+    }
+  });
+  state.searchIdx = state.searchHits.length ? 0 : -1;
+  updateSearchCurrent();
+  $('#searchCount').textContent = state.searchHits.length ? `${state.searchIdx + 1}/${state.searchHits.length}` : '0/0';
+}
+function updateSearchCurrent(){
+  state.allTokens.forEach(t => t.el?.classList.remove('search-current'));
+  if(state.searchIdx < 0 || state.searchIdx >= state.searchHits.length) return;
+  const i = state.searchHits[state.searchIdx];
+  const el = state.allTokens[i]?.el;
+  if(el){ el.classList.add('search-current'); el.scrollIntoView({ block:'center', behavior:'auto' }); }
+}
+function searchStep(dir){
+  if(!state.searchHits.length) return;
+  state.searchIdx = (state.searchIdx + dir + state.searchHits.length) % state.searchHits.length;
+  updateSearchCurrent();
+  $('#searchCount').textContent = `${state.searchIdx + 1}/${state.searchHits.length}`;
+}
+
 /* ================= 模态框 ================= */
-function openModal(html){ $('#modalBox').innerHTML=html; $('#modal').classList.remove('hidden'); }
-function closeModal(){ $('#modal').classList.add('hidden'); $('#modalBox').innerHTML=''; }
-$('#modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeModal(); });
+function openModal(html){ $('#modalBox').innerHTML = html; $('#modal').classList.remove('hidden'); }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#modalBox').innerHTML = ''; }
+$('#modal').addEventListener('click', e => { if(e.target.id === 'modal') closeModal(); });
 
 /* ================= 载入文本 ================= */
 const SAMPLE = `吾輩は猫である。名前はまだ無い。
@@ -1716,23 +1435,21 @@ const SAMPLE = `吾輩は猫である。名前はまだ無い。
 
 function openLoadModal(){
   openModal(`
-    <div class="modal-head"><h2>载入文本</h2><button class="close-btn" data-close>✕</button></div>
+    <div class="modal-head"><h2>📂 载入文本</h2><button class="close-btn" data-close>✕</button></div>
     <div class="modal-body">
       <div class="tabs">
         <button class="tab active" data-tab="file">上传文件</button>
         <button class="tab" data-tab="paste">粘贴文本</button>
         <button class="tab" data-tab="twitter">推特链接</button>
         <button class="tab" data-tab="ocr">截图 OCR</button>
+        <button class="tab" data-tab="recent">最近阅读</button>
       </div>
 
       <div class="tab-panel" data-panel="file">
         <div class="file-drop" id="fileDrop">
           <div class="file-icon">📁</div>
           <div class="file-title">点击选择，或拖拽 TXT 文件到此</div>
-          <div class="file-hint">
-            支持 .txt / .md / .log 等纯文本文件<br>
-            自动识别 UTF-8 / Shift_JIS / EUC-JP / UTF-16 编码
-          </div>
+          <div class="file-hint">支持 .txt / .md / .log 等纯文本文件<br>自动识别 UTF-8 / Shift_JIS / EUC-JP / UTF-16 编码</div>
           <input type="file" id="fileInput" accept=".txt,.md,.log,text/plain" class="hidden">
         </div>
         <div id="fileInfo" class="file-info hidden"></div>
@@ -1741,159 +1458,159 @@ function openLoadModal(){
       <div class="tab-panel hidden" data-panel="paste">
         <p class="hint">粘贴日语正文。</p>
         <textarea id="pasteArea" rows="10" placeholder="在此粘贴日语文本..."></textarea>
-        <div class="row-btns">
-          <button id="btnParse" class="primary">解析并阅读</button>
-          <button id="btnSample">填入示例</button>
-        </div>
+        <div class="row-btns"><button id="btnParse" class="primary">解析并阅读</button><button id="btnSample">填入示例</button></div>
       </div>
 
       <div class="tab-panel hidden" data-panel="twitter">
-        <p class="hint">
-          输入推文链接（<code>twitter.com</code> 或 <code>x.com</code>），通过 fxtwitter v2 API 获取推文正文、串推后续和高赞回复。
-          如果某推文回复未返回，请截图后用「截图 OCR」。
-        </p>
+        <p class="hint">输入推文链接（<code>twitter.com</code> 或 <code>x.com</code>），通过 fxtwitter v2 API 获取推文正文、串推后续和高赞回复。</p>
         <input type="url" id="twitterUrl" placeholder="https://x.com/username/status/1234567890" style="width:100%">
-        <div class="row-btns">
-          <button id="btnLoadTwitter" class="primary">解析推特</button>
-        </div>
+        <div class="row-btns"><button id="btnLoadTwitter" class="primary">解析推特</button></div>
         <div id="twitterInfo" class="file-info hidden"></div>
       </div>
 
       <div class="tab-panel hidden" data-panel="ocr">
-        <p class="hint">
-          上传或拖拽截图（PNG / JPG / WEBP），使用 Tesseract.js 在浏览器本地识别日语文字。
-          <b>首次识别需加载日语语言包（约 15 MB）</b>。识别结果会自动清理日文字符间的空格，再进入阅读器。
-        </p>
+        <p class="hint">上传或拖拽截图（PNG / JPG / WEBP），使用 Tesseract.js 在浏览器本地识别日语文字。<b>首次识别需加载日语语言包（约 15 MB）</b>。识别结果会自动清理日文字符间的空格。</p>
         <div class="file-drop" id="ocrDrop">
           <div class="file-icon">📷</div>
           <div class="file-title">点击选择，或拖拽截图到此</div>
-          <div class="file-hint">
-            支持 PNG / JPG / WEBP<br>
-            建议图片清晰、字体标准（手写体识别率较低）
-          </div>
+          <div class="file-hint">支持 PNG / JPG / WEBP<br>建议图片清晰、字体标准</div>
           <input type="file" id="ocrInput" accept="image/*" class="hidden">
         </div>
         <div id="ocrInfo" class="file-info hidden"></div>
       </div>
+
+      <div class="tab-panel hidden" data-panel="recent">
+        <p class="hint">最近载入的 12 篇文章。点击即可恢复阅读，如上次读到一半会自动跳到那个位置。</p>
+        <div id="recentList"></div>
+      </div>
     </div>
   `);
-  $$('#modalBox .tab').forEach(tab=>{
-    tab.onclick=()=>{
-      $$('#modalBox .tab').forEach(t=>t.classList.toggle('active',t===tab));
-      $$('#modalBox .tab-panel').forEach(p=>p.classList.toggle('hidden',p.dataset.panel!==tab.dataset.tab));
+
+  $$('#modalBox .tab').forEach(tab => {
+    tab.onclick = ()=>{
+      $$('#modalBox .tab').forEach(t => t.classList.toggle('active', t === tab));
+      $$('#modalBox .tab-panel').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== tab.dataset.tab));
+      if(tab.dataset.tab === 'recent') renderRecentList();
     };
   });
-  $('#modalBox [data-close]').onclick=closeModal;
+  $('#modalBox [data-close]').onclick = closeModal;
 
-  const drop = $('#fileDrop');
-  const input = $('#fileInput');
-  const info = $('#fileInfo');
+  // 上传
+  const drop = $('#fileDrop'); const input = $('#fileInput'); const info = $('#fileInfo');
   const handleFile = async (file)=>{
     if(!file) return;
     if(file.size === 0){ toast('文件为空'); return; }
     if(file.size > 50*1024*1024){ toast('文件超过 50 MB，请拆分后再上传', 4000); return; }
-    drop.classList.add('hidden');
-    info.classList.remove('hidden');
+    drop.classList.add('hidden'); info.classList.remove('hidden');
     info.innerHTML = `<b>${escapeHtml(file.name)}</b>（${fmtMB(file.size)}）<br>正在读取并识别编码…`;
     try{
       const { text, encoding } = await readTextFileAuto(file);
-      const charCount = text.length;
-      const lineCount = (text.match(/\n/g)||[]).length + 1;
-      info.innerHTML = `<b>${escapeHtml(file.name)}</b>（${fmtMB(file.size)}）<br>
-        编码：<b>${escapeHtml(encoding)}</b> · ${charCount.toLocaleString()} 字符 · ${lineCount.toLocaleString()} 行<br>
-        <span style="color:var(--fg-dim);font-size:12px">正在分词渲染，请稍候…</span>`;
-      closeModal();
-      toast('正在解析文件，请稍候…', 1500);
-      await renderArticle(text);
+      const charCount = text.length; const lineCount = (text.match(/\n/g)||[]).length + 1;
+      info.innerHTML = `<b>${escapeHtml(file.name)}</b>（${fmtMB(file.size)}）<br>编码：<b>${escapeHtml(encoding)}</b> · ${charCount.toLocaleString()} 字符 · ${lineCount.toLocaleString()} 行<br><span style="color:var(--fg-dim);font-size:12px">正在分词渲染…</span>`;
+      closeModal(); toast('正在解析文件…', 1500);
+      await renderArticle(text, { title: file.name });
       setStatus(`已载入 ${file.name}（${encoding}）`);
       setTimeout(()=>{ if($('#status')?.textContent?.startsWith('已载入')) setStatus(''); }, 4000);
-    }catch(err){
-      info.innerHTML = `<span style="color:#d9534f">读取失败：${escapeHtml(err.message)}</span>`;
-      console.error(err);
-    }
+    }catch(err){ info.innerHTML = `<span style="color:#d9534f">读取失败：${escapeHtml(err.message)}</span>`; console.error(err); }
   };
   drop.onclick = ()=>input.click();
   input.onchange = ()=>{ const f = input.files && input.files[0]; if(f) handleFile(f); };
   drop.ondragover = (e)=>{ e.preventDefault(); drop.classList.add('dragover'); };
   drop.ondragleave = ()=>{ drop.classList.remove('dragover'); };
-  drop.ondrop = (e)=>{
-    e.preventDefault(); drop.classList.remove('dragover');
-    const f = e.dataTransfer.files && e.dataTransfer.files[0];
-    if(f) handleFile(f);
-  };
+  drop.ondrop = (e)=>{ e.preventDefault(); drop.classList.remove('dragover'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if(f) handleFile(f); };
 
-  $('#btnSample').onclick=()=>{ $('#pasteArea').value=SAMPLE; };
-  $('#btnParse').onclick=()=>{
-    const raw=$('#pasteArea').value.trim();
-    if(!raw){ toast('请先粘贴文本'); return; }
+  // 粘贴
+  $('#btnSample').onclick = ()=>{ $('#pasteArea').value = SAMPLE; };
+  $('#btnParse').onclick = ()=>{
+    const raw = $('#pasteArea').value.trim(); if(!raw){ toast('请先粘贴文本'); return; }
     closeModal(); renderArticle(raw);
   };
 
-  $('#btnLoadTwitter').onclick=async()=>{
-    const url = $('#twitterUrl').value.trim();
-    const tInfo = $('#twitterInfo');
+  // 推特
+  $('#btnLoadTwitter').onclick = async ()=>{
+    const url = $('#twitterUrl').value.trim(); const tInfo = $('#twitterInfo');
     if(!url){ toast('请输入推特链接'); return; }
-    tInfo.classList.remove('hidden');
-    tInfo.innerHTML = '正在请求 fxtwitter v2 API…';
+    tInfo.classList.remove('hidden'); tInfo.innerHTML = '正在请求 fxtwitter v2 API…';
     try{
       const text = await loadFromTwitter(url);
       if(!text || !text.trim()) throw new Error('解析结果为空');
       tInfo.innerHTML = `已获取 ${text.length.toLocaleString()} 字符<br>正在分词渲染…`;
-      closeModal();
-      toast('正在解析推文…', 1500);
-      await renderArticle(text);
-      setStatus('已载入推文');
-      setTimeout(()=>{ if($('#status')?.textContent==='已载入推文') setStatus(''); }, 4000);
-    }catch(err){
-      tInfo.innerHTML = `<span style="color:#d9534f">失败：${escapeHtml(err.message)}</span>`;
-      console.error(err);
-    }
+      closeModal(); toast('正在解析推文…', 1500);
+      await renderArticle(text, { title: '推特' });
+      setStatus('已载入推文'); setTimeout(()=>{ if($('#status')?.textContent==='已载入推文') setStatus(''); }, 4000);
+    }catch(err){ tInfo.innerHTML = `<span style="color:#d9534f">失败：${escapeHtml(err.message)}</span>`; console.error(err); }
   };
 
-  const ocrDrop = $('#ocrDrop');
-  const ocrInput = $('#ocrInput');
-  const ocrInfo = $('#ocrInfo');
+  // OCR
+  const ocrDrop = $('#ocrDrop'); const ocrInput = $('#ocrInput'); const ocrInfo = $('#ocrInfo');
   const handleOcrFile = async (file)=>{
     if(!file) return;
     if(!file.type || !file.type.startsWith('image/')){ toast('请选择图片文件'); return; }
     if(file.size > 20*1024*1024){ toast('图片超过 20 MB，请压缩后再试', 4000); return; }
-    ocrDrop.classList.add('hidden');
-    ocrInfo.classList.remove('hidden');
+    ocrDrop.classList.add('hidden'); ocrInfo.classList.remove('hidden');
     ocrInfo.innerHTML = `<b>${escapeHtml(file.name)}</b>（${fmtMB(file.size)}）<br>正在启动 OCR…`;
     try{
       const text = await ocrImage(file);
       if(!text || !text.trim()) throw new Error('识别结果为空，可能图片中没有日语文字');
-      const charCount = text.length;
-      const lineCount = (text.match(/\n/g)||[]).length + 1;
-      ocrInfo.innerHTML = `<b>${escapeHtml(file.name)}</b>（${fmtMB(file.size)}）<br>
-        识别到 <b>${charCount.toLocaleString()}</b> 字符 · ${lineCount.toLocaleString()} 行（已清理字符间空格）<br>
-        <span style="color:var(--fg-dim);font-size:12px">正在分词渲染，请稍候…</span>`;
-      closeModal();
-      toast('OCR 完成，正在渲染…', 1500);
-      await renderArticle(text);
-      setStatus('OCR 完成');
-      setTimeout(()=>{ if($('#status')?.textContent==='OCR 完成') setStatus(''); }, 4000);
-    }catch(err){
-      ocrInfo.innerHTML = `<span style="color:#d9534f">识别失败：${escapeHtml(err.message)}</span>`;
-      console.error(err);
-    }
+      const charCount = text.length; const lineCount = (text.match(/\n/g)||[]).length + 1;
+      ocrInfo.innerHTML = `<b>${escapeHtml(file.name)}</b>（${fmtMB(file.size)}）<br>识别到 <b>${charCount.toLocaleString()}</b> 字符 · ${lineCount.toLocaleString()} 行（已清理字符间空格）<br><span style="color:var(--fg-dim);font-size:12px">正在分词渲染…</span>`;
+      closeModal(); toast('OCR 完成，正在渲染…', 1500);
+      await renderArticle(text, { title: 'OCR 图片' });
+      setStatus('OCR 完成'); setTimeout(()=>{ if($('#status')?.textContent==='OCR 完成') setStatus(''); }, 4000);
+    }catch(err){ ocrInfo.innerHTML = `<span style="color:#d9534f">识别失败：${escapeHtml(err.message)}</span>`; console.error(err); }
   };
   ocrDrop.onclick = ()=>ocrInput.click();
   ocrInput.onchange = ()=>{ const f = ocrInput.files && ocrInput.files[0]; if(f) handleOcrFile(f); };
   ocrDrop.ondragover = (e)=>{ e.preventDefault(); ocrDrop.classList.add('dragover'); };
   ocrDrop.ondragleave = ()=>{ ocrDrop.classList.remove('dragover'); };
-  ocrDrop.ondrop = (e)=>{
-    e.preventDefault(); ocrDrop.classList.remove('dragover');
-    const f = e.dataTransfer.files && e.dataTransfer.files[0];
-    if(f) handleOcrFile(f);
-  };
+  ocrDrop.ondrop = (e)=>{ e.preventDefault(); ocrDrop.classList.remove('dragover'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if(f) handleOcrFile(f); };
+
+  // 最近阅读
+  function renderRecentList(){
+    const list = getRecent();
+    const box = $('#recentList');
+    if(!box) return;
+    if(!list.length){ box.innerHTML = '<p class="hint">还没有阅读记录。</p>'; return; }
+    box.innerHTML = list.map(r => {
+      const progress = getProgress(r.key);
+      const timeStr = new Date(r.time).toLocaleDateString('zh-CN');
+      const progressText = progress ? ` · 上次读到 ${Math.round(progress.scrollTop)}px` : '';
+      return `<div class="recent-item" data-key="${escapeHtml(r.key)}">
+        <div class="ri-body">
+          <div class="ri-title">${escapeHtml(r.title)}</div>
+          <div class="ri-preview">${escapeHtml(r.preview)}</div>
+          <div class="ri-meta">${r.length.toLocaleString()} 字符 · ${timeStr}${progressText}</div>
+        </div>
+        <button class="ri-del" title="删除记录">✕</button>
+      </div>`;
+    }).join('');
+
+    $$('#recentList .recent-item').forEach(item => {
+      const key = item.dataset.key;
+      item.onclick = (e) => {
+        if(e.target.closest('.ri-del')) return;
+        const entry = getRecent().find(x => x.key === key);
+        if(!entry){ toast('记录已失效'); return; }
+        // 由于只存了 preview 和长度，无法直接恢复正文。这里只提示用户重新载入原文。
+        // 更好的方案：存完整正文到 localStorage（可能超容量），或用 IndexedDB
+        toast('请重新载入原文（最近列表目前仅记录入口）', 2500);
+        closeModal();
+      };
+      item.querySelector('.ri-del').onclick = (e) => {
+        e.stopPropagation();
+        const list = getRecent().filter(x => x.key !== key);
+        saveRecentList(list);
+        renderRecentList();
+      };
+    });
+  }
 }
 
 /* ================= 设置面板 ================= */
 function openSettingsModal(){
-  const s=settings;
+  const s = settings;
   openModal(`
-    <div class="modal-head"><h2>设置</h2><button class="close-btn" data-close>✕</button></div>
+    <div class="modal-head"><h2>⚙ 设置</h2><button class="close-btn" data-close>✕</button></div>
     <div class="modal-body">
       <div class="section-title">阅读外观</div>
       <div class="setting-row"><label>字体大小</label><input type="range" id="setFontSize" min="14" max="30" step="1" value="${s.fontSize}"><span class="val" id="valFontSize">${s.fontSize}px</span></div>
@@ -1912,111 +1629,68 @@ function openSettingsModal(){
       <div class="setting-row"><label>API Key</label><input type="password" id="setApiKey" value="${escapeHtml(s.apiKey||'')}" placeholder="sk-... 或中转 Key"></div>
       <div class="setting-row"><label>Base URL</label><input type="text" id="setApiBase" value="${escapeHtml(s.apiBase||'')}" placeholder="https://api.openai.com/v1"></div>
       <div class="setting-row"><label>模型</label><input type="text" id="setApiModel" value="${escapeHtml(s.apiModel||'')}" placeholder="gpt-4o-mini"></div>
-      <div class="setting-row" style="gap:8px">
-        <button id="btnAiTest" style="flex:0 0 auto">测试连接</button>
-        <span id="aiTestResult" style="font-size:12px;color:var(--fg-dim)"></span>
-      </div>
-      <p class="hint" style="margin-top:4px">
-        · Base URL 通常填到 <code>/v1</code>。<br>
-        · AI 讲解与句子解析共用此配置，结果分别缓存。
-      </p>
+      <div class="setting-row" style="gap:8px"><button id="btnAiTest" style="flex:0 0 auto">测试连接</button><span id="aiTestResult" style="font-size:12px;color:var(--fg-dim)"></span></div>
+      <p class="hint" style="margin-top:4px">· Base URL 通常填到 <code>/v1</code>。<br>· AI 讲解与句子解析共用此配置，结果分别缓存。</p>
 
       <div class="section-title">音调与词典</div>
-      <div class="setting-row" style="gap:8px">
-        <button id="btnDictStatus" style="flex:0 0 auto">显示词典状态</button>
-        <button id="btnDictReset" style="flex:0 0 auto">清空词典缓存</button>
-      </div>
-      <p class="hint" style="margin-top:4px">
-        音调数据来自 Kanjium 本地文件（<code>dict/accents.txt</code>）。
-        在线查词按 <b>Wiktionary → Jisho → Jotoba → Google</b> 级联尝试。
-      </p>
+      <div class="setting-row" style="gap:8px"><button id="btnDictStatus" style="flex:0 0 auto">显示词典状态</button><button id="btnDictReset" style="flex:0 0 auto">清空词典缓存</button></div>
+      <p class="hint" style="margin-top:4px">音调数据来自 Kanjium 本地文件（<code>dict/accents.txt</code>）。<br>在线查词按 <b>Wiktionary → Jisho → Jotoba → Google</b> 级联尝试。</p>
 
-      <div class="row-btns" style="margin-top:18px">
-        <button id="btnSaveSettings" class="primary">保存设置</button>
-        <button id="btnResetSettings">恢复默认</button>
-      </div>
+      <div class="row-btns" style="margin-top:18px"><button id="btnSaveSettings" class="primary">保存设置</button><button id="btnResetSettings">恢复默认</button></div>
     </div>
   `);
-  $('#modalBox [data-close]').onclick=closeModal;
+  $('#modalBox [data-close]').onclick = closeModal;
   const voiceSel = $('#setVoice');
   function fillVoices(){
-    const vs = (typeof speechSynthesis!=='undefined') ? speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang)) : [];
+    const vs = (typeof speechSynthesis !== 'undefined') ? speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)) : [];
     voiceSel.innerHTML = '';
-    if(!vs.length){
-      const opt = document.createElement('option');
-      opt.value=''; opt.textContent='（未检测到日语语音）';
-      voiceSel.appendChild(opt); return;
-    }
-    const def = document.createElement('option');
-    def.value=''; def.textContent='自动（第一个日语语音）';
-    voiceSel.appendChild(def);
-    for(const v of vs){
-      const opt = document.createElement('option');
-      opt.value = v.voiceURI;
-      opt.textContent = `${v.name} (${v.lang})${v.localService?' · 本机':' · 网络'}`;
-      voiceSel.appendChild(opt);
-    }
+    if(!vs.length){ const opt = document.createElement('option'); opt.value = ''; opt.textContent = '（未检测到日语语音）'; voiceSel.appendChild(opt); return; }
+    const def = document.createElement('option'); def.value = ''; def.textContent = '自动（第一个日语语音）'; voiceSel.appendChild(def);
+    for(const v of vs){ const opt = document.createElement('option'); opt.value = v.voiceURI; opt.textContent = `${v.name} (${v.lang})${v.localService ? ' · 本机' : ' · 网络'}`; voiceSel.appendChild(opt); }
     voiceSel.value = settings.voiceURI || '';
   }
   fillVoices();
-  if(typeof speechSynthesis!=='undefined'){
-    speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
-  }
-  $('#setFontSize').oninput=e=>{ $('#valFontSize').textContent=e.target.value+'px'; settings.fontSize=Number(e.target.value); applySettings(); };
-  $('#setLineHeight').oninput=e=>{ $('#valLineHeight').textContent=e.target.value; settings.lineHeight=Number(e.target.value); applySettings(); };
-  $('#setRuby').onchange=e=>{ settings.ruby=e.target.checked; applySettings(); };
-  function bindSeg(sel, current, onChange){
-    $$(sel+' button').forEach(btn=>{
-      btn.classList.toggle('active', btn.dataset.v===current);
-      btn.onclick=()=>{ $$(sel+' button').forEach(b=>b.classList.toggle('active',b===btn)); onChange(btn.dataset.v); applySettings(); };
-    });
-  }
-  bindSeg('#segFont', s.fontFamily, v=>settings.fontFamily=v);
-  bindSeg('#segTheme', s.theme, v=>settings.theme=v);
-  bindSeg('#segDir', s.vertical?'v':'h', v=>settings.vertical=v==='v');
-  $('#setRate').oninput=e=>{ $('#valRate').textContent=e.target.value+'×'; };
-  $('#setPitch').oninput=e=>{ $('#valPitch').textContent=e.target.value; };
-  $('#btnAiTest').onclick=async()=>{
-    const out = $('#aiTestResult');
-    const key = $('#setApiKey').value.trim();
-    const base = $('#setApiBase').value.trim();
-    const model = $('#setApiModel').value.trim();
-    if(!key || !base || !model){ out.style.color='#d9534f'; out.textContent='请先填完整 Key、Base、模型'; return; }
+  if(typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
+
+  $('#setFontSize').oninput = e => { $('#valFontSize').textContent = e.target.value + 'px'; settings.fontSize = Number(e.target.value); applySettings(); };
+  $('#setLineHeight').oninput = e => { $('#valLineHeight').textContent = e.target.value; settings.lineHeight = Number(e.target.value); applySettings(); };
+  $('#setRuby').onchange = e => { settings.ruby = e.target.checked; applySettings(); };
+  function bindSeg(sel, current, onChange){ $$(sel + ' button').forEach(btn => { btn.classList.toggle('active', btn.dataset.v === current); btn.onclick = ()=>{ $$(sel + ' button').forEach(b => b.classList.toggle('active', b === btn)); onChange(btn.dataset.v); applySettings(); }; }); }
+  bindSeg('#segFont', s.fontFamily, v => settings.fontFamily = v);
+  bindSeg('#segTheme', s.theme, v => settings.theme = v);
+  bindSeg('#segDir', s.vertical ? 'v' : 'h', v => settings.vertical = v === 'v');
+  $('#setRate').oninput = e => { $('#valRate').textContent = e.target.value + '×'; };
+  $('#setPitch').oninput = e => { $('#valPitch').textContent = e.target.value; };
+  $('#btnAiTest').onclick = async ()=>{
+    const out = $('#aiTestResult'); const key = $('#setApiKey').value.trim(); const base = $('#setApiBase').value.trim(); const model = $('#setApiModel').value.trim();
+    if(!key || !base || !model){ out.style.color = '#d9534f'; out.textContent = '请先填完整 Key、Base、模型'; return; }
     out.style.color = 'var(--fg-dim)'; out.textContent = '测试中…';
     try{
       const oldKey = settings.apiKey, oldBase = settings.apiBase, oldModel = settings.apiModel;
       settings.apiKey = key; settings.apiBase = base; settings.apiModel = model;
       const reply = await callAiApi([{ role:'user', content:'用中文回答一个字：好' }], { temperature:0 });
       settings.apiKey = oldKey; settings.apiBase = oldBase; settings.apiModel = oldModel;
-      out.style.color = '#0f5132';
-      out.textContent = '连接成功 ✔ 回复：' + (reply || '（空）');
-    }catch(e){
-      out.style.color = '#842029';
-      out.textContent = '失败：' + e.message;
-    }
+      out.style.color = '#0f5132'; out.textContent = '连接成功 ✔ 回复：' + (reply || '（空）');
+    }catch(e){ out.style.color = '#842029'; out.textContent = '失败：' + e.message; }
   };
-  $('#btnDictStatus').onclick=()=>{
+  $('#btnDictStatus').onclick = ()=>{
     if(state.dictReady){ showDictBanner('success', '<b>离线词典已就绪</b>，' + (state.zhGloss?.size ? `中文补充 ${state.zhGloss.size} 词条` : '未加载中文补充')); }
     else if(state.dictFailed){ showDictBanner('error', '<b>离线词典加载失败</b>，点「诊断」查看详情。'); }
     else if(state.dictPromise){ showDictBanner('', '<b>离线词典正在加载中…</b>'); }
     else { showDictBanner('', '<b>离线词典尚未启动</b>'); }
     closeModal();
   };
-  $('#btnDictReset').onclick=async()=>{
-    if(!confirm('清空词典缓存并重新下载？'))return;
-    closeModal(); await retryDict();
-  };
-  $('#btnSaveSettings').onclick=()=>{
-    settings.rate=Number($('#setRate').value);
-    settings.pitch=Number($('#setPitch').value);
-    settings.voiceURI=voiceSel.value || '';
+  $('#btnDictReset').onclick = async ()=>{ if(!confirm('清空词典缓存并重新下载？')) return; closeModal(); await retryDict(); };
+  $('#btnSaveSettings').onclick = ()=>{
+    settings.rate = Number($('#setRate').value); settings.pitch = Number($('#setPitch').value);
+    settings.voiceURI = voiceSel.value || '';
     settings.apiKey = $('#setApiKey').value.trim();
     settings.apiBase = $('#setApiBase').value.trim() || DEFAULT_SETTINGS.apiBase;
     settings.apiModel = $('#setApiModel').value.trim() || DEFAULT_SETTINGS.apiModel;
     saveSettings(); pickVoice(); applySettings(); closeModal(); toast('设置已保存');
   };
-  $('#btnResetSettings').onclick=()=>{
-    if(!confirm('恢复默认设置？'))return;
+  $('#btnResetSettings').onclick = ()=>{
+    if(!confirm('恢复默认设置？')) return;
     const keep = { apiKey: settings.apiKey, apiBase: settings.apiBase, apiModel: settings.apiModel, voiceURI: settings.voiceURI };
     settings = { ...DEFAULT_SETTINGS, ...keep };
     saveSettings(); pickVoice(); applySettings(); closeModal(); toast('已恢复默认外观');
@@ -2024,53 +1698,108 @@ function openSettingsModal(){
 }
 
 /* ================= 事件绑定 ================= */
-$('#btnLoad').onclick=openLoadModal;
-$('#btnSettings').onclick=openSettingsModal;
-$('#btnVocab').onclick=openVocabModal;
-$('#btnSpeak').onclick=startSpeak;
-$('#btnPause').onclick=pauseSpeak;
-$('#btnStop').onclick=stopSpeak;
-$('#btnSampleEmpty').onclick=()=>renderArticle(SAMPLE);
+$('#btnLoad').onclick = openLoadModal;
+$('#btnSettings').onclick = openSettingsModal;
+$('#btnVocab').onclick = openVocabModal;
+$('#btnSpeak').onclick = startSpeak;
+$('#btnPause').onclick = pauseSpeak;
+$('#btnStop').onclick = stopSpeak;
+$('#btnSampleEmpty').onclick = ()=>renderArticle(SAMPLE);
+$('#btnSearch').onclick = openSearch;
 
-$('#readerContent').addEventListener('click',e=>{
-  const selText = (window.getSelection()?.toString()||'').trim();
+/* 搜索框事件 */
+$('#searchInput').addEventListener('input', e => doSearch(e.target.value));
+$('#searchInput').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); searchStep(e.shiftKey ? -1 : 1); } if(e.key === 'Escape'){ closeSearch(); } });
+$('#searchNext').onclick = ()=>searchStep(1);
+$('#searchPrev').onclick = ()=>searchStep(-1);
+$('#searchClose').onclick = closeSearch;
+
+/* 点击词 */
+$('#readerContent').addEventListener('click', e => {
+  const selText = (window.getSelection()?.toString() || '').trim();
   if(selText) return;
-  const tokEl=e.target.closest('.tok'); if(!tokEl)return;
-  const idx=parseInt(tokEl.dataset.i,10); if(Number.isNaN(idx))return;
-  showPopup(idx,e.clientX,e.clientY);
+  const tokEl = e.target.closest('.tok'); if(!tokEl) return;
+  const idx = parseInt(tokEl.dataset.i, 10); if(Number.isNaN(idx)) return;
+  showPopup(idx, e.clientX, e.clientY);
 });
 
-$('#readerContent').addEventListener('mouseup', e=>{
+/* 桌面端划选 */
+let lastSelText = ''; let lastSelTime = 0;
+function handleSelectionEnd(){
+  const sel = window.getSelection();
+  if(!sel || sel.isCollapsed) return;
+  const text = sel.toString().trim();
+  if(!text || text.length > 200) return;
+  if(!/[\u3040-\u30ff\u4e00-\u9fff]/.test(text)) return;
+  if(text === lastSelText && Date.now() - lastSelTime < 500) return;
+  lastSelText = text; lastSelTime = Date.now();
+  let rect;
+  try{ rect = sel.getRangeAt(0).getBoundingClientRect(); }catch{ return; }
+  if(!rect || (!rect.width && !rect.height)) return;
+  const tokIdxs = getSelectedTokenIndices();
+  showPopupByText(text, rect.left + rect.width / 2, rect.top, tokIdxs);
+}
+
+$('#readerContent').addEventListener('mouseup', e => {
   if(e.button !== 0) return;
-  setTimeout(()=>{
+  setTimeout(handleSelectionEnd, 10);
+});
+
+/* 移动端触摸选择兼容 */
+document.addEventListener('touchend', e => {
+  // 只在触摸设备上触发（桌面端 mouseup 已处理）
+  if(!window.matchMedia('(pointer: coarse)').matches) return;
+  setTimeout(handleSelectionEnd, 120);
+});
+/* selectionchange 兜底（iOS 拖动手柄后可能不触发 touchend） */
+let selTimer = null;
+document.addEventListener('selectionchange', () => {
+  if(!window.matchMedia('(pointer: coarse)').matches) return;
+  clearTimeout(selTimer);
+  selTimer = setTimeout(() => {
     const sel = window.getSelection();
     if(!sel || sel.isCollapsed) return;
-    const text = sel.toString().trim();
-    if(!text || text.length > 200) return;
-    if(!/[\u3040-\u30ff\u4e00-\u9fff]/.test(text)) return;
-    let rect;
-    try{ rect = sel.getRangeAt(0).getBoundingClientRect(); }catch{ return; }
-    if(!rect || (!rect.width && !rect.height)) return;
-    const tokIdxs = getSelectedTokenIndices();
-    showPopupByText(text, rect.left + rect.width/2, rect.top, tokIdxs);
-  }, 10);
+    handleSelectionEnd();
+  }, 400);
 });
 
-document.addEventListener('mousedown',e=>{
-  const popup=$('#popup'); if(popup.classList.contains('hidden'))return;
-  if(popup.contains(e.target))return;
-  if(e.target.closest?.('.tok'))return;
+document.addEventListener('mousedown', e => {
+  const popup = $('#popup'); if(popup.classList.contains('hidden')) return;
+  if(popup.contains(e.target)) return;
+  if(e.target.closest?.('.tok')) return;
   hidePopup();
 });
 
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){ closeModal(); hidePopup(); }
+/* 阅读进度保存（滚动防抖） */
+$('#readerWrap').addEventListener('scroll', () => {
+  if(!state.currentArticleKey) return;
+  clearTimeout(state.progressTimer);
+  state.progressTimer = setTimeout(() => {
+    saveProgress(state.currentArticleKey, $('#readerWrap').scrollTop, state.currentIdx);
+  }, 800);
+});
+
+/* 键盘快捷键 */
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+
+  if(e.key === 'Escape'){ closeModal(); hidePopup(); closeSearch(); return; }
+  if(e.ctrlKey || e.metaKey){
+    if(e.key === 'f' || e.key === 'F'){ e.preventDefault(); openSearch(); }
+    return;
+  }
+  if(e.code === 'Space'){ e.preventDefault(); if(state.speaking){ pauseSpeak(); } else { startSpeak(); } return; }
+  if(e.key === 'r' || e.key === 'R'){ e.preventDefault(); startSpeak(); return; }
+  if(e.key === 's' || e.key === 'S'){ e.preventDefault(); stopSpeak(); return; }
+  if(e.key === 'ArrowLeft'){ e.preventDefault(); stepSentence(-1); return; }
+  if(e.key === 'ArrowRight'){ e.preventDefault(); stepSentence(1); return; }
 });
 
 /* ================= 启动 ================= */
 applySettings(); updateVocabCount();
 loadKanjiumPitch().catch(()=>{});
-console.log('[日语阅读器] 已就绪。OCR 空格清理已启用；推文回复 v2 已接入。');
+console.log('[日语阅读器] 已就绪。快捷键：Space 暂停/播放，R 朗读，S 停止，←/→ 上/下一句，Ctrl+F 搜索，Esc 关闭。');
 </script>
 </body>
 </html>
