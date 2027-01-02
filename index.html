@@ -1898,7 +1898,7 @@ function openLoadModal(){
           '</div><p class="hint">逐章导入会按系列顺序保存到同一本书。当前版本每次最多读取 30 个目录条目；更多章节的分页加载将在后续版本加入。受 Pixiv 登录、权限及接口限制的章节可能无法读取。</p>';
         const targetBook=()=>$('#pixivSeriesBook').value;
         const targetTitle=()=>$('#pixivSeriesBookTitle').value.trim() || data.title;
-        const setSeriesBusy=(busy)=>{$('#pixivSeriesChapterList button, #btnPixivImportAll').forEach(b=>b.disabled=busy);};
+        const setSeriesBusy=(busy)=>{$$('#pixivSeriesChapterList button, #btnPixivImportAll').forEach(b=>b.disabled=busy);};
         const importChapter=async(chapter)=>{
           const resp=await fetch('/api/import/url',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:chapter.url})});
           const item=await resp.json();
@@ -1913,7 +1913,7 @@ function openLoadModal(){
           }
           return item;
         };
-        $('#pixivSeriesChapterList [data-pixiv-chapter]').forEach(button=>{
+        $$('#pixivSeriesChapterList [data-pixiv-chapter]').forEach(button=>{
           button.onclick=async()=>{
             const chapter=data.chapters.find(x=>x.id===button.dataset.pixivChapter);
             if(!chapter) return;
@@ -1927,7 +1927,7 @@ function openLoadModal(){
           let success=0; const failures=[];
           for(const chapter of data.chapters){
             try{await importChapter(chapter);success++;
-              const row=$('#pixivSeriesChapterList [data-pixiv-chapter]').find(x=>x.dataset.pixivChapter===chapter.id);
+              const row=$$('#pixivSeriesChapterList [data-pixiv-chapter]').find(x=>x.dataset.pixivChapter===chapter.id);
               if(row){row.textContent='已导入';row.disabled=true;}
             }catch(error){failures.push(chapter.title+': '+error.message);}
           }
