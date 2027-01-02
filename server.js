@@ -84,8 +84,7 @@ function isPublicIp(address) {
   }
   if (version === 6) {
     const x = address.toLowerCase();
-    return !(x === '::' || x === '::1' || x.startsWith('fc') || x.startsWith('fd') ||
-      /^fe[89ab]/.test(x) || x.startsWith('::ffff:') || x.startsWith('2001:db8'));
+    return (/^[23]/.test(x)) && !x.startsWith('2001:db8');
   }
   return false;
 }
@@ -177,7 +176,7 @@ function extractArticle(html, sourceUrl) {
       const node = doc.querySelector('#novel_text, .novel本文, [class*="novel-text"]');
       if (node?.textContent?.trim()) return { title, text:node.textContent.trim(), sourceUrl, extractor:'pixiv-page' };
     }
-    const parsed = new Readability(doc, { charThreshold:80, keepClasses:false }).parse();
+    const parsed = new Readability(doc.cloneNode(true), { charThreshold:80, keepClasses:false }).parse();
     let text = '';
     if (parsed?.content) {
       const articleDom = new JSDOM(parsed.content);
