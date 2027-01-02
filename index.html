@@ -777,7 +777,7 @@ async function tryRenderPitch(tok, pitchEl){
 }
 
 /* ================= AI 基础 ================= */
-let aiServerStatus = { configured:false, model:'', authRequired:true };
+let aiServerStatus = { configured:true, model:'', authRequired:true };
 async function refreshAiServerStatus(){
   try{
     const [health, session] = await Promise.all([
