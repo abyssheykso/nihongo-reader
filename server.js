@@ -178,7 +178,16 @@ function extractArticle(html, sourceUrl) {
       if (node?.textContent?.trim()) return { title, text:node.textContent.trim(), sourceUrl, extractor:'pixiv-page' };
     }
     const parsed = new Readability(doc, { charThreshold:80, keepClasses:false }).parse();
-    let text = parsed?.textContent?.trim() || '';
+    let text = '';
+    if (parsed?.content) {
+      const articleDom = new JSDOM(parsed.content);
+      const articleDoc = articleDom.window.document;
+      articleDoc.querySelectorAll('br').forEach(node => node.replaceWith('\n'));
+      articleDoc.querySelectorAll('p,div,li,h1,h2,h3,blockquote,pre').forEach(node => node.append('\n\n'));
+      text = articleDoc.body.textContent || '';
+      articleDom.window.close();
+    }
+    text = text.replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').replace(/\n[ \t]+/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
     const finalTitle = parsed?.title || title;
     if (text.length < 80) {
       const main = doc.querySelector('main, article, [role="main"]') || doc.body;
@@ -223,20 +232,23 @@ app.post('/api/import/url', importLimiter, requireSession, async (req, res) => {
     if (pixivHost) {
       const id = initial.searchParams.get('id') || initial.pathname.match(/\/novel\/(?:show\.php|[a-z]+)\/(\d+)/i)?.[1];
       if (!id || !/^\d+$/.test(id)) throw new Error('无法从 Pixiv 小说网址中识别作品 ID。');
-      const apiUrl = 'https://www.pixiv.net/ajax/novel/' + id + '?lang=ja';
-      const apiResponse = await fetchPublicHtml(apiUrl);
-      let data;
-      try { data = JSON.parse(apiResponse.html); } catch { data = null; }
-      const body = data?.body;
-      if (data && !data.error && body?.content) {
-        const text = pixivNovelText(body.content);
-        if (text.length < 20) throw new Error('Pixiv 返回的小说正文为空或不可读取。');
-        result = { title:body.title || 'Pixiv 小说 ' + id, text, sourceUrl:initial.href, author:body.userName || '', extractor:'pixiv' };
-      } else {
+      let apiError = '';
+      try {
+        const apiUrl = 'https://www.pixiv.net/ajax/novel/' + id + '?lang=ja';
+        const apiResponse = await fetchPublicHtml(apiUrl);
+        let data;
+        try { data = JSON.parse(apiResponse.html); } catch { data = null; }
+        const body = data?.body;
+        if (data && !data.error && body?.content) {
+          const text = pixivNovelText(body.content);
+          if (text.length >= 20) result = { title:body.title || 'Pixiv 小说 ' + id, text, sourceUrl:initial.href, author:body.userName || '', extractor:'pixiv' };
+        }
+      } catch (error) { apiError = error.message; }
+      if (!result) {
         const page = await fetchPublicHtml(initial.href);
         result = extractArticle(page.html, page.url);
         result.sourceUrl = initial.href;
-        if (result.text.length < 80) throw new Error('Pixiv 没有向服务器提供可公开读取的正文。作品可能需要登录、具有浏览限制，或被 Pixiv 拦截。请使用页面复制/文本导入；暂不支持绕过账号权限。');
+        if (result.text.length < 80) throw new Error('Pixiv 没有向服务器提供可公开读取的正文。作品可能需要登录、具有浏览限制，或被 Pixiv 拦截。' + (apiError ? '（接口提示：' + apiError + '）' : '') + ' 请使用页面复制/文本导入；暂不支持绕过账号权限。');
       }
     } else {
       const page = await fetchPublicHtml(initial.href);
