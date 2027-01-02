@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: nihongo-reader
+    name: nihongo-reader-v2-preview
     runtime: node
     plan: free
     buildCommand: npm install
