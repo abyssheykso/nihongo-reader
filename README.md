@@ -58,3 +58,7 @@ The bookshelf is local to the current browser/device in this release. It is not 
 
 - The bookshelf chapter opener now attempts a recovery from the matching Recent Reading IndexedDB entry if its dedicated bookshelf chapter key is missing, then repairs the bookshelf copy when possible.
 - Webpage import is intentionally protected by the same `APP_PASSWORD` session as AI requests. When the server returns `AUTH_REQUIRED`, the UI now explains that requirement and provides a direct route to Settings for login plus a retry action. This preserves the private preview's access control rather than exposing the server-side fetch endpoint publicly.
+
+## Pixiv novel series import (preview)
+
+The URL importer recognizes Pixiv series URLs in the form `https://www.pixiv.net/novel/series/{seriesId}`. It requests the series catalogue from Pixiv's public AJAX endpoint and presents the returned chapter list. Individual chapters can be imported into a new or existing local bookshelf; a batch action imports all chapters currently returned by the catalogue request. The initial implementation requests up to 30 entries per series page and does not yet paginate through longer series. Pixiv login, access restrictions, anti-bot responses, and API changes can prevent catalogue or chapter retrieval. The importer does not bypass account or content permissions.
