@@ -315,6 +315,7 @@ body { background:var(--bg); }
     <div class="spacer"></div>
     <div id="status"></div>
     <button id="btnSettings">⚙</button>
+    <button id="btnAddToBook" title="将当前文章加入小说书架">＋加入书架</button>
     <button id="btnVocab">词汇 <span id="vocabCount">0</span></button>
   </header>
 
@@ -322,6 +323,7 @@ body { background:var(--bg); }
     <div class="sidebar-kicker">阅读空间</div>
     <button class="sidebar-button active" id="btnSidebarLoad">＋ <span>导入新文章</span></button>
     <button class="sidebar-button" id="btnSidebarRecent">◷ <span>最近阅读</span></button>
+    <button class="sidebar-button" id="btnSidebarBooks">▣ <span>小说书架</span></button>
     <button class="sidebar-button" id="btnSidebarVocab">▤ <span>我的生词本</span></button>
     <button class="sidebar-button" id="btnSidebarSearch">⌕ <span>文内搜索</span></button>
     <div class="sidebar-spacer"></div>
@@ -469,6 +471,137 @@ function addRecent(text, title){
   idbPut('article_' + key, String(text)).catch(()=>{});
 }
 
+/* ================= 小说书架（本机保存） ================= */
+const BOOKS_KEY = 'jp_reader_books_v1';
+function getBooks(){
+  try{
+    const books = JSON.parse(localStorage.getItem(BOOKS_KEY) || '[]');
+    return Array.isArray(books) ? books : [];
+  }catch{ return []; }
+}
+function saveBooks(books){
+  try{ localStorage.setItem(BOOKS_KEY, JSON.stringify(books)); }
+  catch{ toast('书架信息保存失败：浏览器存储空间可能不足', 3500); }
+}
+function makeLocalId(){
+  return (globalThis.crypto?.randomUUID?.() || ('b' + Date.now().toString(36) + Math.random().toString(36).slice(2,9)));
+}
+async function addCurrentArticleToBook({bookId='', bookTitle='', chapterTitle=''}={}){
+  const text = state.currentArticleText;
+  if(!text || text.trim().length < 20){ toast('请先载入一篇文章，再加入书架'); return false; }
+  const books = getBooks();
+  let book = books.find(x=>x.id===bookId);
+  if(!book){
+    const title = String(bookTitle || '').trim();
+    if(!title){ toast('请填写小说/书籍名称'); return false; }
+    book = { id:makeLocalId(), title:title.slice(0,120), createdAt:Date.now(), updatedAt:Date.now(), chapters:[] };
+    books.unshift(book);
+  }
+  const chapter = {
+    id:makeLocalId(),
+    title:String(chapterTitle || '').trim().slice(0,160) || '第 ' + (book.chapters.length+1) + ' 章',
+    articleKey:state.currentArticleKey || hashText(text),
+    addedAt:Date.now(),
+    sourceUrl:state.currentArticleSource || ''
+  };
+  const stored = await idbPut('book_chapter_' + chapter.id, String(text));
+  if(!stored){ toast('章节保存失败，请检查浏览器存储空间', 4000); return false; }
+  book.chapters.push(chapter);
+  book.updatedAt=Date.now();
+  saveBooks(books);
+  toast('已加入「' + book.title + '」书架');
+  return true;
+}
+function openAddToBookModal(){
+  if(!state.currentArticleText){ toast('请先载入文章'); return; }
+  const books=getBooks();
+  openModal(`
+    <div class="modal-head"><h2>＋ 加入小说书架</h2><button class="close-btn" data-close>✕</button></div>
+    <div class="modal-body">
+      <p class="hint">将当前文章保存为一本小说中的章节。正文和阅读进度保存在当前浏览器，不会覆盖最近阅读记录。</p>
+      <div class="section-title">章节名称</div>
+      <input id="bookChapterTitle" maxlength="160" value="${escapeHtml(state.currentArticleTitle || '新章节')}" placeholder="例如：第一章">
+      <div class="section-title" style="margin-top:18px">加入已有书籍</div>
+      <select id="bookExisting" style="width:100%">
+        <option value="">新建一本书…</option>
+        ${books.map(b=>`<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}（${b.chapters?.length||0} 章）</option>`).join('')}
+      </select>
+      <div id="bookNewWrap" style="margin-top:12px">
+        <div class="section-title">新书名称</div>
+        <input id="bookNewTitle" maxlength="120" value="${escapeHtml(state.currentArticleTitle || '')}" placeholder="输入小说/书籍名称">
+      </div>
+      <div class="row-btns" style="margin-top:18px"><button id="btnConfirmAddBook" class="primary">保存到书架</button></div>
+      <div class="hint" id="bookAddInfo"></div>
+    </div>
+  `);
+  const select=$('#bookExisting'), wrap=$('#bookNewWrap');
+  select.onchange=()=>{ wrap.classList.toggle('hidden',!!select.value); };
+  $('#btnConfirmAddBook').onclick=async()=>{
+    const btn=$('#btnConfirmAddBook'); btn.disabled=true;
+    try{
+      const ok=await addCurrentArticleToBook({
+        bookId:select.value,
+        bookTitle:$('#bookNewTitle').value,
+        chapterTitle:$('#bookChapterTitle').value
+      });
+      if(ok) closeModal();
+    }finally{ btn.disabled=false; }
+  };
+  $('#modalBox [data-close]').onclick=closeModal;
+}
+function openBookshelfModal(){
+  const render=()=>{
+    const books=getBooks();
+    const box=$('#bookshelfList'); if(!box) return;
+    if(!books.length){ box.innerHTML='<div class="empty-hint"><h2>书架还是空的</h2><p>先载入一篇小说，再点击顶部「＋加入书架」。</p></div>'; return; }
+    box.innerHTML=books.map(book=>`
+      <section class="book-card" data-book-id="${escapeHtml(book.id)}">
+        <div class="book-card-head">
+          <div><div class="book-card-title">${escapeHtml(book.title)}</div><div class="book-card-meta">${book.chapters?.length||0} 章 · 更新于 ${new Date(book.updatedAt||book.createdAt).toLocaleDateString('zh-CN')}</div></div>
+          <button class="book-delete" data-delete-book="${escapeHtml(book.id)}" title="删除书籍">删除</button>
+        </div>
+        <div class="book-chapters">
+          ${(book.chapters||[]).map((chapter,i)=>`
+            <button class="book-chapter" data-book-id="${escapeHtml(book.id)}" data-chapter-id="${escapeHtml(chapter.id)}">
+              <span class="chapter-number">${String(i+1).padStart(2,'0')}</span>
+              <span class="chapter-name">${escapeHtml(chapter.title)}</span>
+              <span class="chapter-open">阅读 ›</span>
+            </button>`).join('')}
+        </div>
+      </section>`).join('');
+    $('#bookshelfList .book-chapter').forEach(btn=>btn.onclick=async()=>{
+      const book=getBooks().find(x=>x.id===btn.dataset.bookId);
+      const chapter=book?.chapters?.find(x=>x.id===btn.dataset.chapterId);
+      if(!chapter) return;
+      btn.disabled=true;
+      try{
+        const text=await idbGet('book_chapter_'+chapter.id);
+        if(!text){ toast('章节正文不存在，可能已被浏览器清理',3500); return; }
+        const progress=getProgress(hashText(text));
+        closeModal();
+        await renderArticle(text,{title:chapter.title,restoreProgress:!!progress,progress});
+        state.currentArticleTitle=chapter.title;
+        state.currentArticleSource=chapter.sourceUrl||'';
+        toast('已打开「'+book.title+'」· '+chapter.title);
+      }finally{ btn.disabled=false; }
+    });
+    $('#bookshelfList [data-delete-book]').forEach(btn=>btn.onclick=async()=>{
+      const book=getBooks().find(x=>x.id===btn.dataset.deleteBook);
+      if(!book || !confirm('删除书籍「'+book.title+'」及其书架章节？最近阅读记录和生词本不会删除。')) return;
+      for(const chapter of book.chapters||[]) await idbDelete('book_chapter_'+chapter.id);
+      saveBooks(getBooks().filter(x=>x.id!==book.id));
+      render();
+      toast('书籍已从书架删除');
+    });
+  };
+  openModal(`
+    <div class="modal-head"><h2>▣ 小说书架</h2><button class="close-btn" data-close>✕</button></div>
+    <div class="modal-body"><p class="hint">把分散的网页、TXT 和粘贴章节整理成自己的小说书架。章节正文保存在这台设备的浏览器中。</p><div id="bookshelfList"></div></div>
+  `);
+  $('#modalBox [data-close]').onclick=closeModal;
+  render();
+}
+
 /* ================= 阅读进度 ================= */
 const PROGRESS_KEY = 'jp_reader_progress_v1';
 function getProgressMap(){ try{ return JSON.parse(localStorage.getItem(PROGRESS_KEY)||'{}'); }catch{ return {}; } }
@@ -537,6 +670,8 @@ const state = {
   ocrWorker:null,
   currentArticleKey:null,
   currentArticleText:'',
+  currentArticleTitle:'',
+  currentArticleSource:'',
   searchHits:[], searchIdx:-1,
   progressTimer:null
 };
@@ -1040,6 +1175,8 @@ async function renderArticle(text, opts={}){
 
   state.currentArticleText = String(text);
   state.currentArticleKey = hashText(text);
+  state.currentArticleTitle = String(opts.title || state.currentArticleTitle || '未命名文章');
+  state.currentArticleSource = String(opts.sourceUrl || '');
 
   // 记录最近阅读（除非明确禁止）
   if(!opts.noRecent){
@@ -1702,7 +1839,7 @@ function openLoadModal(){
       const title = data.author ? data.title + ' · ' + data.author : data.title;
       closeModal();
       toast('网页正文已提取，正在载入…', 1800);
-      await renderArticle(text, {title:title || '网页文章'});
+      await renderArticle(text, {title:title || '网页文章', sourceUrl:data.sourceUrl || url});
       setStatus('已载入网页：' + (title || '文章'));
     }catch(err){
       webInfo.innerHTML = '<span style="color:#b45345">解析失败：' + escapeHtml(err.message) + '</span>';
@@ -1903,6 +2040,8 @@ $('#btnSettings').onclick = openSettingsModal;
 $('#btnVocab').onclick = openVocabModal;
 $('#btnSidebarLoad').onclick = openLoadModal;
 $('#btnSidebarRecent').onclick = ()=>{ openLoadModal(); const tab=$('#modalBox .tab[data-tab="recent"]'); tab?.click(); };
+$('#btnSidebarBooks').onclick = openBookshelfModal;
+$('#btnAddToBook').onclick = openAddToBookModal;
 $('#btnSidebarVocab').onclick = openVocabModal;
 $('#btnSidebarSearch').onclick = openSearch;
 $('#btnSidebarSettings').onclick = openSettingsModal;
