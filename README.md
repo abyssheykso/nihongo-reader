@@ -47,3 +47,9 @@ The reader can extract article text from publicly accessible HTML pages through 
 Pixiv novel links receive a dedicated extraction attempt via the public novel AJAX response, including basic conversion of Pixiv chapter/page/ruby/link/image tags into readable text. Pixiv works that require an authenticated account, age/region access, or other permissions may not be retrievable by the server. This feature does not bypass login, paywalls, or access restrictions. For those works, use the existing paste/file import route.
 
 Some modern sites render the article only in client-side JavaScript or block automated requests; those sites may not be extractable by the generic reader parser.
+
+## Local novel bookshelf
+
+The reader includes a browser-local bookshelf. After loading an article or chapter, choose **＋加入书架** to create a book or append the current text as a chapter to an existing book. Open **小说书架** in the sidebar to browse and reopen saved chapters. Chapter text is stored in IndexedDB and bookshelf metadata in localStorage; reading progress continues to use the reader's existing progress store.
+
+The bookshelf is local to the current browser/device in this release. It is not cloud-synced. Removing a book deletes its saved bookshelf chapter copies but does not remove the separate recent-reading entries or vocabulary list.
