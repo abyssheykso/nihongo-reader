@@ -615,6 +615,31 @@ function openBookshelfModal(){
       </section>`).join('');
     // Click delegation survives bookshelf re-renders and reliably handles clicks on nested spans.
     box.onclick=async(event)=>{
+      const deleteBtn=event.target.closest?.('[data-delete-book]');
+      if(deleteBtn && box.contains(deleteBtn)){
+        event.preventDefault();
+        event.stopPropagation();
+        const book=getBooks().find(x=>x.id===deleteBtn.dataset.deleteBook);
+        if(!book) return;
+        if(!confirm('删除书籍「'+book.title+'」及其书架章节？最近阅读记录和生词本不会删除。')) return;
+        deleteBtn.disabled=true;
+        let cleanupFailed=0;
+        for(const chapter of book.chapters||[]){
+          const ok=await idbDelete('book_chapter_'+chapter.id);
+          if(!ok) cleanupFailed++;
+        }
+        saveBooks(getBooks().filter(x=>x.id!==book.id));
+        if(state.currentBookId===book.id){
+          state.currentBookId=null;
+          state.currentChapterId=null;
+          updateBookChapterNav();
+        }
+        render();
+        toast(cleanupFailed
+          ? '书籍已删除；有 '+cleanupFailed+' 个正文缓存未能清理，但不会再显示在书架。'
+          : '书籍及其书架章节已删除');
+        return;
+      }
       const btn=event.target.closest?.('.book-chapter');
       if(!btn || !box.contains(btn) || btn.disabled) return;
       event.preventDefault();
@@ -646,14 +671,6 @@ function openBookshelfModal(){
         if(btn.isConnected) btn.disabled=false;
       }
     };
-    $('#bookshelfList [data-delete-book]').forEach(btn=>btn.onclick=async()=>{
-      const book=getBooks().find(x=>x.id===btn.dataset.deleteBook);
-      if(!book || !confirm('删除书籍「'+book.title+'」及其书架章节？最近阅读记录和生词本不会删除。')) return;
-      for(const chapter of book.chapters||[]) await idbDelete('book_chapter_'+chapter.id);
-      saveBooks(getBooks().filter(x=>x.id!==book.id));
-      render();
-      toast('书籍已从书架删除');
-    });
   };
   openModal(`
     <div class="modal-head"><h2>▣ 小说书架</h2><button class="close-btn" data-close>✕</button></div>
