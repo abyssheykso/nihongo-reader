@@ -1637,6 +1637,7 @@ function openLoadModal(){
         e.stopPropagation();
         const list = getRecent().filter(x => x.key !== key);
         saveRecentList(list);
+        idbDelete('article_' + key).catch(()=>{});
         renderRecentList();
       };
     });
