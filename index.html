@@ -539,7 +539,7 @@ async function addCurrentArticleToBook({bookId='', bookTitle='', chapterTitle=''
   book.updatedAt=Date.now();
   saveBooks(books);
   toast('已加入「' + book.title + '」书架');
-  return true;
+  return book.id;
 }
 function openAddToBookModal(){
   if(!state.currentArticleText){ toast('请先载入文章'); return; }
@@ -1898,6 +1898,8 @@ function openLoadModal(){
           '</div><p class="hint">逐章导入会按系列顺序保存到同一本书。当前版本每次最多读取 30 个目录条目；更多章节的分页加载将在后续版本加入。受 Pixiv 登录、权限及接口限制的章节可能无法读取。</p>';
         const targetBook=()=>$('#pixivSeriesBook').value;
         const targetTitle=()=>$('#pixivSeriesBookTitle').value.trim() || data.title;
+        // Lock the first created book ID for the rest of this series import session.
+        let activeTargetBookId=targetBook();
         const setSeriesBusy=(busy)=>{$$('#pixivSeriesChapterList button, #btnPixivImportAll').forEach(b=>b.disabled=busy);};
         const importChapter=async(chapter)=>{
           const resp=await fetch('/api/import/url',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:chapter.url})});
@@ -1905,12 +1907,10 @@ function openLoadModal(){
           if(!resp.ok) throw new Error(item?.error?.message || '章节解析失败');
           if(!item.text || item.text.length<20) throw new Error('章节正文为空');
           await renderArticle(item.text,{title:item.title || chapter.title,sourceUrl:item.sourceUrl || chapter.url});
-          const saved=await addCurrentArticleToBook({bookId:targetBook(),bookTitle:targetTitle(),chapterTitle:chapter.title || item.title});
-          if(!saved) throw new Error('章节未能保存到书架');
-          if(!targetBook()) {
-            const created=getBooks().find(b=>b.title===targetTitle());
-            if(created) $('#pixivSeriesBook').value=created.id;
-          }
+          const savedBookId=await addCurrentArticleToBook({bookId:activeTargetBookId,bookTitle:targetTitle(),chapterTitle:chapter.title || item.title});
+          if(!savedBookId) throw new Error('章节未能保存到书架');
+          activeTargetBookId=savedBookId;
+          $('#pixivSeriesBook').value=savedBookId;
           return item;
         };
         $$('#pixivSeriesChapterList [data-pixiv-chapter]').forEach(button=>{
