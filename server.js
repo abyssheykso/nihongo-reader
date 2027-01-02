@@ -160,7 +160,7 @@ function pixivNovelText(content) {
     .replace(/\[\[rb:([^>\]]+)\s*>\s*([^\]]+)\]\]/g, '$1（$2）')
     .replace(/\[\[jumpuri:([^>\]]+)\s*>\s*[^\]]+\]\]/g, '$1')
     .replace(/\[(?:pixivimage|uploadedimage):[^\]]+\]/g, '')
-    .replace(/\[/?(?:b|i|em|strong)\]/gi, '')
+    .replace(/\[\/?(?:b|i|em|strong)\]/gi, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
