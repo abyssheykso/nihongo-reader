@@ -216,23 +216,119 @@ body.vertical #readerContent p { margin:0 0 0 1.4em; }
   #searchBox input { flex:1; width:auto; }
   .toolbar-sep { display:none; }
 }
+/* ================= Nihongo Reader 2.0 · visual redesign ================= */
+html {
+  --bg:#f4f1eb; --bg-elev:#fffefa; --fg:#292c2b; --fg-dim:#858b87;
+  --accent:#9b594b; --accent-fg:#fffaf5; --hl:#f5e5bd; --border:#e7e1d7;
+  --shadow:0 18px 55px rgba(44,39,31,.09);
+}
+html[data-theme="white"] { --bg:#f2f5f8; --bg-elev:#fff; --fg:#202b36; --fg-dim:#778492; --accent:#496b91; --hl:#dceafa; --border:#e1e8ef; }
+html[data-theme="green"] { --bg:#edf1e9; --bg-elev:#fbfdf8; --fg:#26332c; --fg-dim:#758277; --accent:#59785f; --hl:#e5edc9; --border:#dce5d8; }
+html[data-theme="dark"] { --bg:#171b20; --bg-elev:#20262d; --fg:#e4e7e8; --fg-dim:#9ba6ad; --accent:#d19a82; --accent-fg:#211b19; --hl:#454137; --border:#343d45; --shadow:0 18px 55px rgba(0,0,0,.3); }
+body { background:var(--bg); }
+#app {
+  display:grid; grid-template-columns:248px minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr); height:100dvh;
+  background:var(--bg);
+}
+#toolbar {
+  grid-column:1/-1; grid-row:1; min-height:72px; padding:12px 26px;
+  gap:9px; border-bottom:1px solid var(--border);
+  background:var(--bg-elev); box-shadow:0 3px 18px rgba(30,30,25,.025);
+}
+.brand { color:var(--fg); font-size:18px; font-weight:800; letter-spacing:-.035em; margin-right:14px; }
+.brand::first-letter { color:var(--accent); }
+#toolbar button { border-color:transparent; background:transparent; border-radius:11px; padding:9px 12px; color:var(--fg-dim); }
+#toolbar button:hover:not(:disabled) { background:var(--bg); color:var(--accent); transform:none; }
+#toolbar button.primary { background:var(--accent); color:var(--accent-fg); }
+#status { background:var(--bg); border:1px solid var(--border); border-radius:999px; }
+#readerSidebar {
+  grid-column:1; grid-row:2/4; min-height:0; padding:25px 16px;
+  border-right:1px solid var(--border); background:var(--bg-elev);
+  display:flex; flex-direction:column; gap:8px;
+}
+.sidebar-kicker { padding:0 12px 9px; color:var(--fg-dim); font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+.sidebar-button {
+  width:100%; display:flex; align-items:center; gap:11px; text-align:left;
+  border:1px solid transparent; background:transparent; border-radius:12px;
+  padding:11px 13px; color:var(--fg-dim); font-size:13px;
+}
+.sidebar-button:hover { background:var(--bg); color:var(--accent); border-color:var(--border); transform:none; }
+.sidebar-button.active { background:color-mix(in srgb,var(--accent) 10%,var(--bg-elev)); color:var(--accent); border-color:color-mix(in srgb,var(--accent) 20%,var(--border)); font-weight:700; }
+.sidebar-spacer { flex:1; }
+.sidebar-note { padding:14px; border:1px solid var(--border); background:var(--bg); border-radius:14px; color:var(--fg-dim); font-size:11px; line-height:1.8; }
+#dictBanner { grid-column:2; grid-row:2; }
+#readerWrap {
+  grid-column:2; grid-row:3; min-height:0; padding:36px clamp(20px,5vw,76px) 100px;
+  scroll-behavior:smooth;
+}
+#readerContent {
+  max-width:790px; min-height:calc(100% - 20px); margin:0 auto;
+  padding:clamp(28px,5vw,64px) clamp(24px,6vw,78px);
+  background:var(--bg-elev); border:1px solid var(--border);
+  border-radius:20px; box-shadow:var(--shadow);
+  font-size:var(--font-size); line-height:var(--line-height);
+}
+#readerContent p { margin:0 0 1.55em; }
+#readerContent .tok { border-radius:4px; }
+.empty-hint { padding:90px 18px; }
+.empty-hint h2 { font-size:28px; letter-spacing:-.04em; }
+.empty-hint button { border-radius:999px; padding:11px 20px; }
+.modal { background:rgba(25,29,32,.42); backdrop-filter:blur(8px); }
+.modal-box { border:1px solid var(--border); box-shadow:0 24px 90px rgba(0,0,0,.18); }
+.modal-head { padding:20px 24px; }
+.modal-head h2 { font-size:18px; letter-spacing:-.02em; }
+.tab.active { background:var(--accent); border-color:var(--accent); }
+.popup { border-radius:18px; box-shadow:0 20px 70px rgba(0,0,0,.18); }
+#searchBox { top:84px; right:24px; border-radius:14px; padding:8px; }
+.file-drop { border-radius:18px; }
+@media (max-width:820px) {
+  #app { grid-template-columns:1fr; grid-template-rows:auto auto minmax(0,1fr); }
+  #toolbar { grid-column:1; padding:10px 12px; min-height:60px; }
+  #readerSidebar { display:none; }
+  #dictBanner { grid-column:1; }
+  #readerWrap { grid-column:1; padding:16px 12px 90px; }
+  #readerContent { min-height:100%; border-radius:15px; padding:28px 22px; }
+}
+@media (max-width:520px) {
+  #toolbar { gap:3px; }
+  .brand { font-size:16px; margin-right:2px; }
+  #toolbar button { padding:7px 8px; font-size:12px; }
+  #readerWrap { padding:10px 8px 80px; }
+  #readerContent { padding:24px 18px; border-radius:12px; }
+  #searchBox { top:66px; left:8px; right:8px; }
+  .modal { padding:8px; }
+  .modal-box { max-height:94vh; border-radius:16px; }
+}
 </style>
 </head>
 <body>
 <div id="app">
   <header id="toolbar">
-    <div class="brand">📖 日语阅读器</div>
-    <button id="btnLoad">📂 载入</button>
+    <div class="brand">ことば <span style="font-size:11px;font-weight:500;color:var(--fg-dim);letter-spacing:.04em">READING STUDIO</span></div>
+    <button id="btnLoad" class="primary">＋ 导入文章</button>
     <button id="btnSpeak">▶ 朗读</button>
-    <button id="btnPause" disabled>⏸ 暂停</button>
+    <button id="btnPause" disabled>Ⅱ 暂停</button>
     <button id="btnStop">■ 停止</button>
     <span class="toolbar-sep"></span>
-    <button id="btnSearch">🔍 搜索</button>
-    <button id="btnSettings">⚙ 设置</button>
-    <button id="btnVocab">📚 生词本<span id="vocabCount">0</span></button>
+    <button id="btnSearch">⌕ 搜索</button>
     <div class="spacer"></div>
     <div id="status"></div>
+    <button id="btnSettings">⚙</button>
+    <button id="btnVocab">词汇 <span id="vocabCount">0</span></button>
   </header>
+
+  <aside id="readerSidebar">
+    <div class="sidebar-kicker">阅读空间</div>
+    <button class="sidebar-button active" id="btnSidebarLoad">＋ <span>导入新文章</span></button>
+    <button class="sidebar-button" id="btnSidebarRecent">◷ <span>最近阅读</span></button>
+    <button class="sidebar-button" id="btnSidebarVocab">▤ <span>我的生词本</span></button>
+    <button class="sidebar-button" id="btnSidebarSearch">⌕ <span>文内搜索</span></button>
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-kicker">偏好设置</div>
+    <button class="sidebar-button" id="btnSidebarSettings">⚙ <span>阅读外观与朗读</span></button>
+    <div class="sidebar-note">一页一页读，慢慢积累语感。<br><span style="color:var(--accent)">日本語を、もっと自然に。</span></div>
+  </aside>
 
   <div id="dictBanner" class="hidden"></div>
 
