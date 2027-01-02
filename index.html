@@ -369,6 +369,8 @@ function addRecent(text, title){
   const filtered = list.filter(x => x.key !== key);
   filtered.unshift(item);
   saveRecentList(filtered);
+  // Keep full article text in IndexedDB so the recent list can truly restore it.
+  idbPut('article_' + key, String(text)).catch(()=>{});
 }
 
 /* ================= 阅读进度 ================= */
@@ -914,8 +916,9 @@ async function renderArticle(text, opts={}){
   });
 
   let curPara = -1, pEl = null;
+  const articleFragment = document.createDocumentFragment();
   flat.forEach((item, i)=>{
-    if(item.paraIdx !== curPara){ curPara = item.paraIdx; pEl = document.createElement('p'); container.appendChild(pEl); }
+    if(item.paraIdx !== curPara){ curPara = item.paraIdx; pEl = document.createElement('p'); articleFragment.appendChild(pEl); }
     const t = item.t; const surface = t.surface_form || ''; const reading = t.reading ? kataToHira(t.reading) : '';
     const span = document.createElement('span'); span.className = 'tok'; span.dataset.i = i;
     const needRuby = reading && reading !== surface && !isKanaOnly(surface) && /[\u4e00-\u9fff]/.test(surface);
@@ -935,6 +938,7 @@ async function renderArticle(text, opts={}){
       sentIdx: item.sentIdx, el: span
     });
   });
+  container.appendChild(articleFragment);
 
   if(!state.allTokens.length) container.innerHTML = '<div class="empty-hint">没有可显示的文本</div>';
 
@@ -1615,14 +1619,19 @@ function openLoadModal(){
 
     $$('#recentList .recent-item').forEach(item => {
       const key = item.dataset.key;
-      item.onclick = (e) => {
+      item.onclick = async (e) => {
         if(e.target.closest('.ri-del')) return;
         const entry = getRecent().find(x => x.key === key);
         if(!entry){ toast('记录已失效'); return; }
-        // 由于只存了 preview 和长度，无法直接恢复正文。这里只提示用户重新载入原文。
-        // 更好的方案：存完整正文到 localStorage（可能超容量），或用 IndexedDB
-        toast('请重新载入原文（最近列表目前仅记录入口）', 2500);
-        closeModal();
+        item.style.opacity = '.6';
+        try{
+          const articleText = await idbGet('article_' + key);
+          if(!articleText){ toast('这是一条旧版阅读记录，请重新载入原文', 3000); item.style.opacity = ''; return; }
+          const progress = getProgress(key);
+          closeModal();
+          await renderArticle(articleText, { title:entry.title, restoreProgress:true, progress });
+          toast('已恢复文章和阅读进度');
+        }catch(err){ item.style.opacity = ''; toast('恢复失败：' + err.message, 3000); }
       };
       item.querySelector('.ri-del').onclick = (e) => {
         e.stopPropagation();
