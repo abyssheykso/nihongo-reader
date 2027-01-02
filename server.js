@@ -63,6 +63,10 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, aiConfigured: Boolean(AI_API_KEY), model: AI_MODEL, authRequired: Boolean(APP_PASSWORD) });
 });
 
+app.get('/api/session', requireSession, (_req, res) => {
+  res.json({ ok: true, authenticated: true, authRequired: Boolean(APP_PASSWORD) });
+});
+
 app.post('/api/login', loginLimiter, (req, res) => {
   if (!APP_PASSWORD) return res.json({ ok: true, authRequired: false });
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -118,7 +122,7 @@ app.post('/api/chat/completions', aiLimiter, requireSession, async (req, res) =>
 });
 
 app.use(express.static(__dirname, { etag: true, maxAge: isProduction ? '1h' : 0 }));
-app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get(/.*/, (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 app.listen(PORT, () => {
   console.log(`Nihongo Reader listening on port ${PORT}`);
