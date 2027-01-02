@@ -1568,6 +1568,7 @@ function openLoadModal(){
       <div class="tabs">
         <button class="tab active" data-tab="file">上传文件</button>
         <button class="tab" data-tab="paste">粘贴文本</button>
+        <button class="tab" data-tab="web">网页链接</button>
         <button class="tab" data-tab="twitter">推特链接</button>
         <button class="tab" data-tab="ocr">截图 OCR</button>
         <button class="tab" data-tab="recent">最近阅读</button>
@@ -1587,6 +1588,14 @@ function openLoadModal(){
         <p class="hint">粘贴日语正文。</p>
         <textarea id="pasteArea" rows="10" placeholder="在此粘贴日语文本..."></textarea>
         <div class="row-btns"><button id="btnParse" class="primary">解析并阅读</button><button id="btnSample">填入示例</button></div>
+      </div>
+
+      <div class="tab-panel hidden" data-panel="web">
+        <p class="hint">粘贴日语网页网址，自动提取正文并转换成阅读模式。支持常见文章页，并针对 Pixiv 小说提供专门解析。登录限制、动态加载或网站反爬可能导致失败。</p>
+        <input type="url" id="webUrl" placeholder="https://www.pixiv.net/novel/show.php?id=..." style="width:100%">
+        <div class="row-btns"><button id="btnLoadWeb" class="primary">解析网页并阅读</button><button id="btnPasteWeb" type="button">粘贴剪贴板</button></div>
+        <div id="webInfo" class="file-info hidden"></div>
+        <p class="hint" style="margin-top:10px">说明：只读取你有权访问的公开网页，不绕过登录、付费墙或作品权限。遇到 Pixiv 限制作品，可继续使用复制正文或文件导入。</p>
       </div>
 
       <div class="tab-panel hidden" data-panel="twitter">
@@ -1667,6 +1676,45 @@ function openLoadModal(){
       await renderArticle(text, { title: '推特' });
       setStatus('已载入推文'); setTimeout(()=>{ if($('#status')?.textContent==='已载入推文') setStatus(''); }, 4000);
     }catch(err){ tInfo.innerHTML = `<span style="color:#d9534f">失败：${escapeHtml(err.message)}</span>`; console.error(err); }
+  };
+
+  // 通用网页 / Pixiv 小说导入
+  const webInfo = $('#webInfo');
+  const loadWeb = async ()=>{
+    const url = $('#webUrl').value.trim();
+    if(!url){ toast('请先输入网页网址'); return; }
+    webInfo.classList.remove('hidden');
+    webInfo.textContent = '正在安全获取网页并提取正文…';
+    $('#btnLoadWeb').disabled = true;
+    try{
+      const response = await fetch('/api/import/url', {
+        method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({url})
+      });
+      const data = await response.json();
+      if(!response.ok) throw new Error(data?.error?.message || '网页解析失败');
+      const text = String(data.text || '').trim();
+      if(text.length < 20) throw new Error('提取到的正文太短，无法阅读。');
+      webInfo.innerHTML = '<b>' + escapeHtml(data.title || '网页文章') + '</b><br>来源：' +
+        escapeHtml(new URL(data.sourceUrl || url).hostname) + ' · ' +
+        Number(data.length || text.length).toLocaleString() + ' 字符<br>正在分词渲染…';
+      const title = data.author ? data.title + ' · ' + data.author : data.title;
+      closeModal();
+      toast('网页正文已提取，正在载入…', 1800);
+      await renderArticle(text, {title:title || '网页文章'});
+      setStatus('已载入网页：' + (title || '文章'));
+    }catch(err){
+      webInfo.innerHTML = '<span style="color:#b45345">解析失败：' + escapeHtml(err.message) + '</span>';
+    }finally{
+      $('#btnLoadWeb').disabled = false;
+    }
+  };
+  $('#btnLoadWeb').onclick = loadWeb;
+  $('#webUrl').addEventListener('keydown', e=>{ if(e.key==='Enter') loadWeb(); });
+  $('#btnPasteWeb').onclick = async ()=>{
+    try{ $('#webUrl').value = await navigator.clipboard.readText(); }
+    catch{ toast('浏览器未允许读取剪贴板，请手动粘贴网址。'); }
   };
 
   // OCR
@@ -1853,6 +1901,11 @@ function openSettingsModal(){
 $('#btnLoad').onclick = openLoadModal;
 $('#btnSettings').onclick = openSettingsModal;
 $('#btnVocab').onclick = openVocabModal;
+$('#btnSidebarLoad').onclick = openLoadModal;
+$('#btnSidebarRecent').onclick = ()=>{ openLoadModal(); const tab=$('#modalBox .tab[data-tab="recent"]'); tab?.click(); };
+$('#btnSidebarVocab').onclick = openVocabModal;
+$('#btnSidebarSearch').onclick = openSearch;
+$('#btnSidebarSettings').onclick = openSettingsModal;
 $('#btnSpeak').onclick = startSpeak;
 $('#btnPause').onclick = pauseSpeak;
 $('#btnStop').onclick = stopSpeak;
