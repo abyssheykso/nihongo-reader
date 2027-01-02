@@ -588,33 +588,39 @@ function openBookshelfModal(){
             </button>`).join('')}
         </div>
       </section>`).join('');
-    $('#bookshelfList .book-chapter').forEach(btn=>btn.onclick=async()=>{
+    // Click delegation survives bookshelf re-renders and reliably handles clicks on nested spans.
+    box.onclick=async(event)=>{
+      const btn=event.target.closest?.('.book-chapter');
+      if(!btn || !box.contains(btn) || btn.disabled) return;
+      event.preventDefault();
+      event.stopPropagation();
       const book=getBooks().find(x=>x.id===btn.dataset.bookId);
       const chapter=book?.chapters?.find(x=>x.id===btn.dataset.chapterId);
-      if(!chapter) return;
+      if(!chapter){ toast('找不到这条书架章节记录，请刷新后重试。', 4000); return; }
       btn.disabled=true;
       try{
         let text=await idbGet('book_chapter_'+chapter.id);
-        // Recovery path: older/partial bookshelf saves may still have the article in Recent Reading.
         if(!text && chapter.articleKey){
           text=await idbGet('article_'+chapter.articleKey);
-          if(text){
-            const restored=await idbPut('book_chapter_'+chapter.id, String(text));
-            if(restored) toast('已从最近阅读缓存恢复书架章节', 2800);
-          }
+          if(text) await idbPut('book_chapter_'+chapter.id, String(text));
         }
         if(!text){
-          toast('找不到章节正文。请先在「最近阅读」中打开该文章，再重新加入书架。', 5000);
+          toast('章节正文缓存不存在。请从最近阅读重新打开原文，再加入书架。', 5000);
           return;
         }
         const progress=getProgress(hashText(text));
-        closeModal();
         await renderArticle(text,{title:chapter.title,restoreProgress:!!progress,progress});
         state.currentArticleTitle=chapter.title;
         state.currentArticleSource=chapter.sourceUrl||'';
+        closeModal();
         toast('已打开「'+book.title+'」· '+chapter.title);
-      }finally{ btn.disabled=false; }
-    });
+      }catch(error){
+        console.error('[书架] 打开章节失败', error);
+        toast('打开章节失败：'+(error?.message||'未知错误'), 6000);
+      }finally{
+        if(btn.isConnected) btn.disabled=false;
+      }
+    };
     $('#bookshelfList [data-delete-book]').forEach(btn=>btn.onclick=async()=>{
       const book=getBooks().find(x=>x.id===btn.dataset.deleteBook);
       if(!book || !confirm('删除书籍「'+book.title+'」及其书架章节？最近阅读记录和生词本不会删除。')) return;
