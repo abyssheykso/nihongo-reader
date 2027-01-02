@@ -92,7 +92,8 @@ body.vertical #readerContent p { margin:0 0 0 1.4em; }
 #searchBox button { padding:4px 8px; font-size:12px; border-radius:8px; }
 
 /* 弹窗 */
-.popup { position:fixed; z-index:1000; width:420px; max-width:calc(100vw - 24px); max-height:78vh; overflow-y:auto; background:var(--bg-elev); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); padding:16px 18px; font-size:14px; line-height:1.6; animation:popIn .14s ease-out; }
+.popup { position:fixed; z-index:1000; width:390px; max-width:calc(100vw - 20px); max-height:min(72vh,620px); overflow-y:auto; overscroll-behavior:contain; background:var(--bg-elev); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); padding:14px 16px; font-size:14px; line-height:1.6; animation:popIn .14s ease-out; }
+@media(max-width:600px){ .popup { width:auto; left:10px!important; right:10px; max-width:none; max-height:68vh; padding:13px 14px; border-radius:14px; } }
 @keyframes popIn { from{opacity:0;transform:translateY(-6px) scale(.97)} to{opacity:1;transform:translateY(0) scale(1)} }
 .popup-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:10px; }
 .word-main { font-size:24px; font-weight:800; line-height:1.2; letter-spacing:.01em; }
@@ -102,7 +103,9 @@ body.vertical #readerContent p { margin:0 0 0 1.4em; }
 .popup-meta { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
 .tag { display:inline-block; font-size:12px; padding:2px 9px; border-radius:10px; background:var(--bg); color:var(--fg-dim); border:1px solid var(--border); }
 .tag.merge { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
-.popup-def { padding:10px 12px; background:var(--bg); border-radius:10px; font-size:13.5px; line-height:1.8; min-height:40px; margin-bottom:10px; }
+.popup-def { padding:10px 12px; background:var(--bg); border-radius:10px; font-size:13.5px; line-height:1.75; min-height:36px; margin-bottom:8px; }
+.popup-context { padding:8px 10px; margin:0 0 9px; border-left:2px solid var(--accent); background:var(--bg); border-radius:0 8px 8px 0; color:var(--fg-dim); font-size:12px; line-height:1.65; }
+.popup-context-label { display:block; margin-bottom:2px; font-size:10px; color:var(--fg-dim); opacity:.8; }
 .popup-def .loading { color:var(--fg-dim); font-style:italic; }
 .popup-def .src { font-size:11px; color:var(--fg-dim); margin-top:8px; text-align:right; }
 
@@ -120,6 +123,12 @@ body.vertical #readerContent p { margin:0 0 0 1.4em; }
 .popup-links { display:flex; gap:6px; flex-wrap:wrap; border-top:1px dashed var(--border); padding-top:10px; }
 .popup-links a { font-size:12px; color:var(--accent); text-decoration:none; padding:3px 9px; border:1px solid var(--border); border-radius:9px; transition:background .15s; }
 .popup-links a:hover { background:var(--bg); }
+.popup-more { margin-top:7px; border-top:1px dashed var(--border); padding-top:7px; }
+.popup-more summary { cursor:pointer; color:var(--fg-dim); font-size:11px; user-select:none; }
+.popup-more[open] summary { margin-bottom:7px; }
+.popup-actions button { min-height:34px; border-radius:9px; }
+.popup-actions button[data-act="add"] { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+.popup-actions button[data-act="ai"], .popup-actions button[data-act="sent"] { background:var(--bg); }
 
 .popup-ai, .popup-sent { margin-top:10px; padding:10px 12px; background:var(--bg); border-radius:10px; font-size:13px; line-height:1.8; max-height:420px; overflow-y:auto; }
 .popup-ai .ai-header, .popup-sent .sent-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:12px; color:var(--fg-dim); }
@@ -216,27 +225,175 @@ body.vertical #readerContent p { margin:0 0 0 1.4em; }
   #searchBox input { flex:1; width:auto; }
   .toolbar-sep { display:none; }
 }
+/* ================= Nihongo Reader 2.0 · visual redesign ================= */
+html {
+  --bg:#f4f1eb; --bg-elev:#fffefa; --fg:#292c2b; --fg-dim:#858b87;
+  --accent:#9b594b; --accent-fg:#fffaf5; --hl:#f5e5bd; --border:#e7e1d7;
+  --shadow:0 18px 55px rgba(44,39,31,.09);
+}
+html[data-theme="white"] { --bg:#f2f5f8; --bg-elev:#fff; --fg:#202b36; --fg-dim:#778492; --accent:#496b91; --hl:#dceafa; --border:#e1e8ef; }
+html[data-theme="green"] { --bg:#edf1e9; --bg-elev:#fbfdf8; --fg:#26332c; --fg-dim:#758277; --accent:#59785f; --hl:#e5edc9; --border:#dce5d8; }
+html[data-theme="dark"] { --bg:#171b20; --bg-elev:#20262d; --fg:#e4e7e8; --fg-dim:#9ba6ad; --accent:#d19a82; --accent-fg:#211b19; --hl:#454137; --border:#343d45; --shadow:0 18px 55px rgba(0,0,0,.3); }
+body { background:var(--bg); }
+#app {
+  display:grid; grid-template-columns:248px minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr); height:100dvh;
+  background:var(--bg);
+}
+#toolbar {
+  grid-column:1/-1; grid-row:1; min-height:72px; padding:12px 26px;
+  gap:9px; border-bottom:1px solid var(--border);
+  background:var(--bg-elev); box-shadow:0 3px 18px rgba(30,30,25,.025);
+}
+.brand { color:var(--fg); font-size:18px; font-weight:800; letter-spacing:-.035em; margin-right:14px; }
+.brand::first-letter { color:var(--accent); }
+#toolbar button { border-color:transparent; background:transparent; border-radius:11px; padding:9px 12px; color:var(--fg-dim); }
+#toolbar button:hover:not(:disabled) { background:var(--bg); color:var(--accent); transform:none; }
+#toolbar button.primary { background:var(--accent); color:var(--accent-fg); }
+#status { background:var(--bg); border:1px solid var(--border); border-radius:999px; }
+#readerSidebar {
+  grid-column:1; grid-row:2/4; min-height:0; padding:25px 16px;
+  border-right:1px solid var(--border); background:var(--bg-elev);
+  display:flex; flex-direction:column; gap:8px;
+}
+.sidebar-kicker { padding:0 12px 9px; color:var(--fg-dim); font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+.sidebar-button {
+  width:100%; display:flex; align-items:center; gap:11px; text-align:left;
+  border:1px solid transparent; background:transparent; border-radius:12px;
+  padding:11px 13px; color:var(--fg-dim); font-size:13px;
+}
+.sidebar-button:hover { background:var(--bg); color:var(--accent); border-color:var(--border); transform:none; }
+.sidebar-button.active { background:color-mix(in srgb,var(--accent) 10%,var(--bg-elev)); color:var(--accent); border-color:color-mix(in srgb,var(--accent) 20%,var(--border)); font-weight:700; }
+.sidebar-spacer { flex:1; }
+.sidebar-note { padding:14px; border:1px solid var(--border); background:var(--bg); border-radius:14px; color:var(--fg-dim); font-size:11px; line-height:1.8; }
+#dictBanner { grid-column:2; grid-row:2; }
+#readerWrap {
+  grid-column:2; grid-row:3; min-height:0; padding:36px clamp(20px,5vw,76px) 100px;
+  scroll-behavior:smooth;
+}
+#readerContent {
+  max-width:790px; min-height:calc(100% - 20px); margin:0 auto;
+  padding:clamp(28px,5vw,64px) clamp(24px,6vw,78px);
+  background:var(--bg-elev); border:1px solid var(--border);
+  border-radius:20px; box-shadow:var(--shadow);
+  font-size:var(--font-size); line-height:var(--line-height);
+}
+#readerContent p { margin:0 0 1.55em; }
+#readerContent .tok { border-radius:4px; }
+.series-import-tools { display:grid; grid-template-columns:1fr; gap:7px; margin:14px 0; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
+.series-import-tools label { color:var(--fg-dim); font-size:11px; font-weight:700; }
+.series-import-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.series-chapter-list { margin-top:12px; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.series-chapter-row { display:flex; align-items:center; gap:10px; padding:9px 11px; border-bottom:1px solid var(--border); }
+.series-chapter-row:last-child { border-bottom:0; }
+.series-chapter-no { color:var(--accent); font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; }
+.series-chapter-title { flex:1; min-width:0; color:var(--fg); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.series-chapter-row button { flex:0 0 auto; padding:6px 10px; border:1px solid var(--border); border-radius:8px; color:var(--accent); background:var(--bg-elev); font-size:11px; }
+.series-chapter-row button:disabled { opacity:.55; }
+ .book-chapter-nav { max-width:790px; margin:0 auto 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border:1px solid var(--border); border-radius:14px; background:var(--bg-elev); box-shadow:0 4px 18px rgba(30,30,25,.035); }
+.book-chapter-nav.hidden { display:none; }
+.book-chapter-nav button { border:1px solid var(--border); border-radius:9px; padding:7px 11px; color:var(--accent); background:var(--bg); font-size:12px; white-space:nowrap; }
+.book-chapter-nav button:disabled { opacity:.35; cursor:not-allowed; }
+.book-nav-center { flex:1; min-width:0; text-align:center; display:flex; flex-direction:column; gap:2px; }
+.book-nav-center span { color:var(--fg); font-size:12px; font-weight:750; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.book-nav-center small { color:var(--fg-dim); font-size:10px; }
+ .book-progress { height:6px; margin-top:12px; border-radius:9px; overflow:hidden; background:var(--border); }
+ .book-progress > span { display:block; height:100%; background:var(--accent); border-radius:9px; transition:width .25s ease; }
+ .book-dashboard-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:7px 0 10px; color:var(--fg-dim); font-size:11px; }
+ .book-dashboard-actions button { border:0; background:transparent; color:var(--accent); font-weight:700; padding:4px 0; }
+ .book-chapter-row { display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--border); }
+ .book-chapter-row:last-child { border-bottom:0; }
+ .book-chapter-row .book-chapter { flex:1; min-width:0; border:0; }
+ .chapter-remove { flex:0 0 auto; border:0; background:transparent; color:var(--fg-dim); padding:8px; font-size:11px; }
+ .chapter-remove:hover { color:var(--danger, #b45b4b); }
+.book-card {
+  border:1px solid var(--border); border-radius:16px; background:var(--bg-elev);
+  padding:16px; margin:12px 0; box-shadow:0 6px 22px rgba(30,30,25,.035);
+}
+.book-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--border); }
+.book-card-title { color:var(--fg); font-size:16px; font-weight:750; letter-spacing:-.02em; }
+.book-card-meta { color:var(--fg-dim); font-size:11px; margin-top:5px; }
+.book-delete { border:1px solid var(--border); color:var(--fg-dim); background:transparent; border-radius:8px; padding:5px 9px; font-size:11px; }
+.book-delete:hover { color:#b34b42; border-color:#d9aaa3; }
+.book-chapters { padding-top:7px; }
+.book-chapter { width:100%; display:flex; align-items:center; gap:12px; text-align:left; padding:11px 8px; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--fg); cursor:pointer; }
+.book-chapter:last-child { border-bottom:0; }
+.book-chapter:hover { background:var(--bg); }
+.book-chapter:disabled { opacity:.5; cursor:wait; }
+.chapter-number { color:var(--accent); font-size:11px; font-variant-numeric:tabular-nums; font-weight:800; }
+.chapter-name { flex:1; min-width:0; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chapter-open { color:var(--fg-dim); font-size:11px; }
+#btnAddToBook { border:1px solid var(--border)!important; color:var(--accent)!important; }
+#btnAddToBook:hover { background:color-mix(in srgb,var(--accent) 8%,var(--bg-elev))!important; }
+.empty-hint { padding:90px 18px; }
+.empty-hint h2 { font-size:28px; letter-spacing:-.04em; }
+.empty-hint button { border-radius:999px; padding:11px 20px; }
+.modal { background:rgba(25,29,32,.42); backdrop-filter:blur(8px); }
+.modal-box { border:1px solid var(--border); box-shadow:0 24px 90px rgba(0,0,0,.18); }
+.modal-head { padding:20px 24px; }
+.modal-head h2 { font-size:18px; letter-spacing:-.02em; }
+.tab.active { background:var(--accent); border-color:var(--accent); }
+.popup { border-radius:18px; box-shadow:0 20px 70px rgba(0,0,0,.18); }
+#searchBox { top:84px; right:24px; border-radius:14px; padding:8px; }
+.file-drop { border-radius:18px; }
+@media (max-width:820px) {
+  #app { grid-template-columns:1fr; grid-template-rows:auto auto minmax(0,1fr); }
+  #toolbar { grid-column:1; padding:10px 12px; min-height:60px; }
+  #readerSidebar { display:none; }
+  #dictBanner { grid-column:1; }
+  #readerWrap { grid-column:1; padding:16px 12px 90px; }
+  #readerContent { min-height:100%; border-radius:15px; padding:28px 22px; }
+}
+@media (max-width:520px) {
+  #toolbar { gap:3px; }
+  .brand { font-size:16px; margin-right:2px; }
+  #toolbar button { padding:7px 8px; font-size:12px; }
+  #readerWrap { padding:10px 8px 80px; }
+  #readerContent { padding:24px 18px; border-radius:12px; }
+  #searchBox { top:66px; left:8px; right:8px; }
+  .modal { padding:8px; }
+  .modal-box { max-height:94vh; border-radius:16px; }
+}
 </style>
 </head>
 <body>
 <div id="app">
   <header id="toolbar">
-    <div class="brand">📖 日语阅读器</div>
-    <button id="btnLoad">📂 载入</button>
+    <div class="brand">ことば <span style="font-size:11px;font-weight:500;color:var(--fg-dim);letter-spacing:.04em">READING STUDIO</span></div>
+    <button id="btnLoad" class="primary">＋ 导入文章</button>
     <button id="btnSpeak">▶ 朗读</button>
-    <button id="btnPause" disabled>⏸ 暂停</button>
+    <button id="btnPause" disabled>Ⅱ 暂停</button>
     <button id="btnStop">■ 停止</button>
     <span class="toolbar-sep"></span>
-    <button id="btnSearch">🔍 搜索</button>
-    <button id="btnSettings">⚙ 设置</button>
-    <button id="btnVocab">📚 生词本<span id="vocabCount">0</span></button>
+    <button id="btnSearch">⌕ 搜索</button>
     <div class="spacer"></div>
     <div id="status"></div>
+    <button id="btnSettings">⚙</button>
+    <button id="btnAddToBook" title="将当前文章加入小说书架">＋加入书架</button>
+    <button id="btnVocab">词汇 <span id="vocabCount">0</span></button>
   </header>
+
+  <aside id="readerSidebar">
+    <div class="sidebar-kicker">阅读空间</div>
+    <button class="sidebar-button active" id="btnSidebarLoad">＋ <span>导入新文章</span></button>
+    <button class="sidebar-button" id="btnSidebarRecent">◷ <span>最近阅读</span></button>
+    <button class="sidebar-button" id="btnSidebarBooks">▣ <span>小说书架</span></button>
+    <button class="sidebar-button" id="btnSidebarVocab">▤ <span>我的生词本</span></button>
+    <button class="sidebar-button" id="btnSidebarSearch">⌕ <span>文内搜索</span></button>
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-kicker">偏好设置</div>
+    <button class="sidebar-button" id="btnSidebarSettings">⚙ <span>阅读外观与朗读</span></button>
+    <div class="sidebar-note">一页一页读，慢慢积累语感。<br><span style="color:var(--accent)">日本語を、もっと自然に。</span></div>
+  </aside>
 
   <div id="dictBanner" class="hidden"></div>
 
   <main id="readerWrap">
+    <div id="bookChapterNav" class="book-chapter-nav hidden">
+      <button type="button" id="btnPrevBookChapter" title="上一章">← 上一章</button>
+      <div class="book-nav-center"><span id="bookNavTitle">小说阅读</span><small id="bookNavMeta"></small></div>
+      <button type="button" id="btnNextBookChapter" title="下一章">下一章 →</button>
+    </div>
     <article id="readerContent">
       <div class="empty-hint">
         <h2>📖 日语阅读器</h2>
@@ -325,10 +482,16 @@ const SETTINGS_KEY = 'jp_reader_settings_v1';
 const DEFAULT_SETTINGS = {
   fontSize:18, lineHeight:1.9, fontFamily:'sans', theme:'paper',
   vertical:false, ruby:true, rate:1.0, pitch:1.0, voiceURI:'',
-  apiKey:'', apiBase:'https://api.openai.com/v1', apiModel:'gpt-4o-mini'
+  
 };
 let settings = (()=>{ try{ return {...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}; }catch{ return {...DEFAULT_SETTINGS}; } })();
-function saveSettings(){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+// Remove legacy browser-stored provider credentials from older versions.
+delete settings.apiKey; delete settings.apiBase; delete settings.apiModel;
+function saveSettings(){
+  delete settings.apiKey; delete settings.apiBase; delete settings.apiModel;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+saveSettings();
 function applySettings(){
   const r = document.documentElement;
   r.style.setProperty('--font-size', settings.fontSize+'px');
@@ -363,6 +526,216 @@ function addRecent(text, title){
   const filtered = list.filter(x => x.key !== key);
   filtered.unshift(item);
   saveRecentList(filtered);
+  // Keep full article text in IndexedDB so the recent list can truly restore it.
+  idbPut('article_' + key, String(text)).catch(()=>{});
+}
+
+/* ================= 小说书架（本机保存） ================= */
+const BOOKS_KEY = 'jp_reader_books_v1';
+function getBooks(){
+  try{
+    const books = JSON.parse(localStorage.getItem(BOOKS_KEY) || '[]');
+    return Array.isArray(books) ? books : [];
+  }catch{ return []; }
+}
+function saveBooks(books){
+  try{ localStorage.setItem(BOOKS_KEY, JSON.stringify(books)); }
+  catch{ toast('书架信息保存失败：浏览器存储空间可能不足', 3500); }
+}
+function makeLocalId(){
+  return (globalThis.crypto?.randomUUID?.() || ('b' + Date.now().toString(36) + Math.random().toString(36).slice(2,9)));
+}
+async function addCurrentArticleToBook({bookId='', bookTitle='', chapterTitle=''}={}){
+  const text = state.currentArticleText;
+  if(!text || text.trim().length < 20){ toast('请先载入一篇文章，再加入书架'); return false; }
+  const books = getBooks();
+  let book = books.find(x=>x.id===bookId);
+  if(!book){
+    const title = String(bookTitle || '').trim();
+    if(!title){ toast('请填写小说/书籍名称'); return false; }
+    book = { id:makeLocalId(), title:title.slice(0,120), createdAt:Date.now(), updatedAt:Date.now(), chapters:[] };
+    books.unshift(book);
+  }
+  const chapter = {
+    id:makeLocalId(),
+    title:String(chapterTitle || '').trim().slice(0,160) || '第 ' + (book.chapters.length+1) + ' 章',
+    articleKey:state.currentArticleKey || hashText(text),
+    addedAt:Date.now(),
+    sourceUrl:state.currentArticleSource || ''
+  };
+  const stored = await idbPut('book_chapter_' + chapter.id, String(text));
+  if(!stored){ toast('章节保存失败，请检查浏览器存储空间', 4000); return false; }
+  book.chapters.push(chapter);
+  book.updatedAt=Date.now();
+  saveBooks(books);
+  state.currentBookId=book.id;
+  state.currentChapterId=chapter.id;
+  updateBookChapterNav();
+  toast('已加入「' + book.title + '」书架');
+  return book.id;
+}
+function openAddToBookModal(){
+  if(!state.currentArticleText){ toast('请先载入文章'); return; }
+  const books=getBooks();
+  openModal(`
+    <div class="modal-head"><h2>＋ 加入小说书架</h2><button class="close-btn" data-close>✕</button></div>
+    <div class="modal-body">
+      <p class="hint">将当前文章保存为一本小说中的章节。正文和阅读进度保存在当前浏览器，不会覆盖最近阅读记录。</p>
+      <div class="section-title">章节名称</div>
+      <input id="bookChapterTitle" maxlength="160" value="${escapeHtml(state.currentArticleTitle || '新章节')}" placeholder="例如：第一章">
+      <div class="section-title" style="margin-top:18px">加入已有书籍</div>
+      <select id="bookExisting" style="width:100%">
+        <option value="">新建一本书…</option>
+        ${books.map(b=>`<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}（${b.chapters?.length||0} 章）</option>`).join('')}
+      </select>
+      <div id="bookNewWrap" style="margin-top:12px">
+        <div class="section-title">新书名称</div>
+        <input id="bookNewTitle" maxlength="120" value="${escapeHtml(state.currentArticleTitle || '')}" placeholder="输入小说/书籍名称">
+      </div>
+      <div class="row-btns" style="margin-top:18px"><button id="btnConfirmAddBook" class="primary">保存到书架</button></div>
+      <div class="hint" id="bookAddInfo"></div>
+    </div>
+  `);
+  const select=$('#bookExisting'), wrap=$('#bookNewWrap');
+  select.onchange=()=>{ wrap.classList.toggle('hidden',!!select.value); };
+  $('#btnConfirmAddBook').onclick=async()=>{
+    const btn=$('#btnConfirmAddBook'); btn.disabled=true;
+    try{
+      const ok=await addCurrentArticleToBook({
+        bookId:select.value,
+        bookTitle:$('#bookNewTitle').value,
+        chapterTitle:$('#bookChapterTitle').value
+      });
+      if(ok) closeModal();
+    }finally{ btn.disabled=false; }
+  };
+  $('#modalBox [data-close]').onclick=closeModal;
+}
+async function openBookChapter(bookId,chapterId){
+  const book=getBooks().find(x=>x.id===bookId),chapter=book?.chapters?.find(x=>x.id===chapterId);
+  if(!book||!chapter){toast('找不到这条书架章节记录。',4000);return;}
+  try{
+    let text=await idbGet('book_chapter_'+chapter.id);
+    if(!text&&chapter.articleKey){text=await idbGet('article_'+chapter.articleKey);if(text)await idbPut('book_chapter_'+chapter.id,String(text));}
+    if(!text){toast('章节正文缓存不存在。请从最近阅读重新打开原文，再加入书架。',5000);return;}
+    const progress=getProgress(hashText(text));
+    await renderArticle(text,{title:chapter.title,restoreProgress:!!progress,progress,bookId:book.id,chapterId:chapter.id,sourceUrl:chapter.sourceUrl||''});
+    state.currentArticleTitle=chapter.title;state.currentArticleSource=chapter.sourceUrl||'';
+    closeModal();toast('已打开「'+book.title+'」· '+chapter.title);
+  }catch(error){console.error('[书架] 打开章节失败',error);toast('打开章节失败：'+(error?.message||'未知错误'),6000);}
+}
+function openBookshelfModal(){
+  const render=()=>{
+    const books=getBooks();
+    const box=$('#bookshelfList'); if(!box) return;
+    if(!books.length){ box.innerHTML='<div class="empty-hint"><h2>书架还是空的</h2><p>先载入一篇小说，再点击顶部「＋加入书架」。</p></div>'; return; }
+    const progressMap=getProgressMap();
+    box.innerHTML=books.map(book=>{
+      const chapters=book.chapters||[];
+      const stats=chapters.map(ch=>({chapter:ch,progress:progressMap[ch.articleKey]||null}));
+      const readCount=stats.filter(x=>x.progress && (x.progress.scrollTop>0 || x.progress.sentIdx>0)).length;
+      const percent=chapters.length?Math.round(readCount/chapters.length*100):0;
+      const lastRead=stats.filter(x=>x.progress).sort((a,b)=>(b.progress.time||0)-(a.progress.time||0))[0]?.chapter || chapters[0];
+      return `
+      <section class="book-card" data-book-id="${escapeHtml(book.id)}">
+        <div class="book-card-head">
+          <div><div class="book-card-title">${escapeHtml(book.title)}</div><div class="book-card-meta">${chapters.length} 章 · 已读 ${readCount} 章 · 更新于 ${new Date(book.updatedAt||book.createdAt).toLocaleDateString('zh-CN')}</div></div>
+          <button class="book-delete" data-delete-book="${escapeHtml(book.id)}" title="删除书籍">删除</button>
+        </div>
+        <div class="book-progress" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div>
+        <div class="book-dashboard-actions"><span>${percent}% 已读</span>${lastRead?'<button type="button" data-resume-book="'+escapeHtml(book.id)+'" data-resume-chapter="'+escapeHtml(lastRead.id)+'">继续阅读 ›</button>':''}</div>
+        <div class="book-chapters">
+          ${chapters.map((chapter,i)=>`
+            <div class="book-chapter-row">
+              <button class="book-chapter" data-book-id="${escapeHtml(book.id)}" data-chapter-id="${escapeHtml(chapter.id)}">
+                <span class="chapter-number">${String(i+1).padStart(2,'0')}</span>
+                <span class="chapter-name">${escapeHtml(chapter.title)}</span><span class="chapter-open">阅读 ›</span>
+              </button>
+              <button class="chapter-remove" type="button" data-delete-chapter="${escapeHtml(chapter.id)}" data-book-id="${escapeHtml(book.id)}" title="从本书移除此章节">移除</button>
+            </div>`).join('')}
+        </div>
+      </section>`;
+    }).join('');
+    // Click delegation survives bookshelf re-renders and reliably handles clicks on nested spans.
+    box.onclick=async(event)=>{
+      const deleteBtn=event.target.closest?.('[data-delete-book]');
+      if(deleteBtn && box.contains(deleteBtn)){
+        event.preventDefault();
+        event.stopPropagation();
+        const book=getBooks().find(x=>x.id===deleteBtn.dataset.deleteBook);
+        if(!book) return;
+        if(!confirm('删除书籍「'+book.title+'」及其书架章节？最近阅读记录和生词本不会删除。')) return;
+        deleteBtn.disabled=true;
+        let cleanupFailed=0;
+        for(const chapter of book.chapters||[]){
+          const ok=await idbDelete('book_chapter_'+chapter.id);
+          if(!ok) cleanupFailed++;
+        }
+        saveBooks(getBooks().filter(x=>x.id!==book.id));
+        if(state.currentBookId===book.id){
+          state.currentBookId=null;
+          state.currentChapterId=null;
+          updateBookChapterNav();
+        }
+        render();
+        toast(cleanupFailed
+          ? '书籍已删除；有 '+cleanupFailed+' 个正文缓存未能清理，但不会再显示在书架。'
+          : '书籍及其书架章节已删除');
+        return;
+      }
+      const resumeBtn=event.target.closest?.('[data-resume-book]');
+      if(resumeBtn && box.contains(resumeBtn)){event.preventDefault();event.stopPropagation();await openBookChapter(resumeBtn.dataset.resumeBook,resumeBtn.dataset.resumeChapter);return;}
+      const removeChapterBtn=event.target.closest?.('[data-delete-chapter]');
+      if(removeChapterBtn && box.contains(removeChapterBtn)){
+        event.preventDefault();event.stopPropagation();
+        const book=getBooks().find(x=>x.id===removeChapterBtn.dataset.bookId);
+        const chapter=book?.chapters?.find(x=>x.id===removeChapterBtn.dataset.deleteChapter);
+        if(!book||!chapter)return;
+        if(!confirm('从「'+book.title+'」中移除章节「'+chapter.title+'」？最近阅读记录和生词本会保留。'))return;
+        await idbDelete('book_chapter_'+chapter.id);
+        book.chapters=book.chapters.filter(x=>x.id!==chapter.id);book.updatedAt=Date.now();saveBooks(getBooks());
+        if(state.currentBookId===book.id&&state.currentChapterId===chapter.id){state.currentBookId=null;state.currentChapterId=null;updateBookChapterNav();}
+        render();toast('章节已从书中移除');return;
+      }
+      const btn=event.target.closest?.('.book-chapter');
+      if(!btn||!box.contains(btn)||btn.disabled)return;
+      event.preventDefault();event.stopPropagation();
+      await openBookChapter(btn.dataset.bookId,btn.dataset.chapterId);
+    };
+  };
+  openModal(`
+    <div class="modal-head"><h2>▣ 小说书架</h2><button class="close-btn" data-close>✕</button></div>
+    <div class="modal-body"><p class="hint">把分散的网页、TXT 和粘贴章节整理成自己的小说书架。章节正文保存在这台设备的浏览器中。</p><div id="bookshelfList"></div></div>
+  `);
+  $('#modalBox [data-close]').onclick=closeModal;
+  render();
+}
+
+function updateBookChapterNav(){
+  const nav=$('#bookChapterNav'); if(!nav) return;
+  const book=getBooks().find(x=>x.id===state.currentBookId);
+  const chapters=book?.chapters||[];
+  const index=chapters.findIndex(x=>x.id===state.currentChapterId);
+  if(!book || index<0){ nav.classList.add('hidden'); return; }
+  nav.classList.remove('hidden');
+  $('#bookNavTitle').textContent=book.title;
+  $('#bookNavMeta').textContent='第 '+(index+1)+' / '+chapters.length+' 章 · '+(chapters[index]?.title||'');
+  $('#btnPrevBookChapter').disabled=index<=0;
+  $('#btnNextBookChapter').disabled=index>=chapters.length-1;
+}
+async function openBookChapterByOffset(offset){
+  const book=getBooks().find(x=>x.id===state.currentBookId);
+  if(!book) return;
+  const index=book.chapters.findIndex(x=>x.id===state.currentChapterId);
+  const chapter=book.chapters[index+offset];
+  if(!chapter) return;
+  const text=await idbGet('book_chapter_'+chapter.id);
+  if(!text){toast('章节正文缓存不存在，无法打开该章节。',4500);return;}
+  const progress=getProgress(hashText(text));
+  await renderArticle(text,{title:chapter.title,restoreProgress:!!progress,progress,bookId:book.id,chapterId:chapter.id,sourceUrl:chapter.sourceUrl||''});
+  state.currentArticleTitle=chapter.title;
+  state.currentArticleSource=chapter.sourceUrl||'';
+  $('#readerWrap').scrollTo?.({top:0,behavior:'smooth'});
 }
 
 /* ================= 阅读进度 ================= */
@@ -433,6 +806,10 @@ const state = {
   ocrWorker:null,
   currentArticleKey:null,
   currentArticleText:'',
+  currentArticleTitle:'',
+  currentArticleSource:'',
+  currentBookId:null,
+  currentChapterId:null,
   searchHits:[], searchIdx:-1,
   progressTimer:null
 };
@@ -771,17 +1148,39 @@ async function tryRenderPitch(tok, pitchEl){
 }
 
 /* ================= AI 基础 ================= */
-function normalizeApiEndpoint(base){
-  let b = String(base||'').trim(); if(!b) return '';
-  b = b.replace(/\/+$/, '');
-  return /\/chat\/completions$/i.test(b) ? b : b + '/chat/completions';
+let aiServerStatus = { configured:true, model:'', authRequired:true };
+async function refreshAiServerStatus(){
+  try{
+    const [health, session] = await Promise.all([
+      fetch('/api/health', { credentials:'same-origin' }),
+      fetch('/api/session', { credentials:'same-origin' })
+    ]);
+    if(health.ok) aiServerStatus = { ...aiServerStatus, ...await health.json() };
+    aiServerStatus.authenticated = session.ok;
+  }catch(e){ aiServerStatus.available = false; }
+  return aiServerStatus;
 }
-function isAiConfigured(){ return !!(settings.apiKey && settings.apiBase && settings.apiModel); }
+function isAiConfigured(){ return aiServerStatus.configured !== false; }
 async function callAiApi(messages, opts={}){
-  if(!isAiConfigured()) throw new Error('请先在设置中填写 API Key、Base URL 和模型');
-  const endpoint = normalizeApiEndpoint(settings.apiBase);
-  const resp = await fetch(endpoint, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + settings.apiKey }, body: JSON.stringify({ model: settings.apiModel, messages, temperature: opts.temperature ?? 0.4 }) });
-  if(!resp.ok){ const errText = await resp.text(); throw new Error('HTTP '+resp.status+'：'+errText.slice(0,300)); }
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), 65000);
+  let resp;
+  try{
+    resp = await fetch('/api/chat/completions', {
+      method:'POST', credentials:'same-origin', signal:controller.signal,
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ messages, temperature: opts.temperature ?? 0.4 })
+    });
+  }catch(e){
+    if(e.name === 'AbortError') throw new Error('AI 请求超时，请稍后重试。');
+    throw new Error('无法连接阅读器后端，请确认服务已启动。');
+  }finally{ clearTimeout(timer); }
+  if(!resp.ok){
+    let message = 'HTTP ' + resp.status;
+    try{ const body = await resp.json(); message = body?.error?.message || message; }catch{}
+    if(resp.status === 401) message = '尚未登录。请打开「设置」输入阅读器访问密码。';
+    throw new Error(message);
+  }
   const data = await resp.json();
   const content = data?.choices?.[0]?.message?.content || data?.choices?.[0]?.text || '';
   if(!content || !content.trim()) throw new Error('API 返回为空');
@@ -886,8 +1285,9 @@ async function renderArticle(text, opts={}){
   });
 
   let curPara = -1, pEl = null;
+  const articleFragment = document.createDocumentFragment();
   flat.forEach((item, i)=>{
-    if(item.paraIdx !== curPara){ curPara = item.paraIdx; pEl = document.createElement('p'); container.appendChild(pEl); }
+    if(item.paraIdx !== curPara){ curPara = item.paraIdx; pEl = document.createElement('p'); articleFragment.appendChild(pEl); }
     const t = item.t; const surface = t.surface_form || ''; const reading = t.reading ? kataToHira(t.reading) : '';
     const span = document.createElement('span'); span.className = 'tok'; span.dataset.i = i;
     const needRuby = reading && reading !== surface && !isKanaOnly(surface) && /[\u4e00-\u9fff]/.test(surface);
@@ -907,11 +1307,18 @@ async function renderArticle(text, opts={}){
       sentIdx: item.sentIdx, el: span
     });
   });
+  container.appendChild(articleFragment);
 
   if(!state.allTokens.length) container.innerHTML = '<div class="empty-hint">没有可显示的文本</div>';
 
   state.currentArticleText = String(text);
   state.currentArticleKey = hashText(text);
+  const titlePreview = String(text).replace(/\s+/g,' ').trim().slice(0,36);
+  state.currentArticleTitle = String(opts.title || titlePreview || '未命名文章');
+  state.currentArticleSource = String(opts.sourceUrl || '');
+  state.currentBookId = opts.bookId || null;
+  state.currentChapterId = opts.chapterId || null;
+  updateBookChapterNav();
 
   // 记录最近阅读（除非明确禁止）
   if(!opts.noRecent){
@@ -1129,7 +1536,7 @@ function positionPopup(x, y){
   top = Math.max(pad, Math.min(top, innerHeight - (rect.height || 0) - pad));
   p.style.left = left + 'px'; p.style.top = top + 'px';
 }
-function buildPopupHtml({ main, reading, metaTags, showSent, showSpeakFrom }){
+function buildPopupHtml({ main, reading, metaTags, showSent, showSpeakFrom, sentence }){
   return `
     <div class="popup-head">
       <div><span class="word-main">${escapeHtml(main)}</span>${reading ? `<span class="word-reading">${escapeHtml(reading)}</span>` : ''}</div>
@@ -1138,23 +1545,26 @@ function buildPopupHtml({ main, reading, metaTags, showSent, showSpeakFrom }){
     <div class="popup-meta">${metaTags || ''}</div>
     <div class="popup-pitch hidden" id="popupPitch"></div>
     <div class="popup-def" id="popupDef"><span class="loading">正在查询…</span></div>
+    ${sentence ? `<div class="popup-context"><span class="popup-context-label">当前原句</span>${escapeHtml(sentence)}</div>` : ''}
     <div class="popup-actions">
       <button data-act="speak">🔊 发音</button>
-      ${showSpeakFrom ? '<button data-act="speakFrom" title="从这句开始朗读">▶ 从这句读</button>' : ''}
-      <button data-act="ai">🤖 AI 讲解</button>
-      ${showSent ? '<button data-act="sent">📄 句子解析</button>' : ''}
-      <button data-act="add">⭐ 加入生词本</button>
+      ${showSpeakFrom ? '<button data-act="speakFrom" title="从这句开始朗读">▶ 朗读整句</button>' : ''}
+      <button data-act="add">☆ 收藏生词</button>
+      <button data-act="ai">AI 深入讲解</button>
+      ${showSent ? '<button data-act="sent">句子分析</button>' : ''}
     </div>
     <div class="popup-ai hidden" id="popupAi"></div>
     ${showSent ? '<div class="popup-sent hidden" id="popupSent"></div>' : ''}
-    <div class="popup-links">
-      <a href="https://cjjc.weblio.jp/content/${encodeURIComponent(main)}" target="_blank" rel="noopener">Weblio 日中</a>
-      <a href="https://www.weblio.jp/content/${encodeURIComponent(main)}" target="_blank" rel="noopener">Weblio 日日</a>
-      <a href="https://kotobank.jp/word/${encodeURIComponent(main)}" target="_blank" rel="noopener">コトバンク</a>
-      <a href="https://jisho.org/search/${encodeURIComponent(main)}" target="_blank" rel="noopener">Jisho</a>
-      <a href="https://en.wiktionary.org/wiki/${encodeURIComponent(main)}" target="_blank" rel="noopener">Wiktionary</a>
-      <a href="https://www.gavo.t.u-tokyo.ac.jp/ojad/search/index/word:${encodeURIComponent(main)}" target="_blank" rel="noopener">OJAD</a>
-    </div>
+    <details class="popup-more"><summary>更多词典与参考资料</summary>
+      <div class="popup-links">
+        <a href="https://cjjc.weblio.jp/content/${encodeURIComponent(main)}" target="_blank" rel="noopener">Weblio 日中</a>
+        <a href="https://www.weblio.jp/content/${encodeURIComponent(main)}" target="_blank" rel="noopener">Weblio 日日</a>
+        <a href="https://kotobank.jp/word/${encodeURIComponent(main)}" target="_blank" rel="noopener">コトバンク</a>
+        <a href="https://jisho.org/search/${encodeURIComponent(main)}" target="_blank" rel="noopener">Jisho</a>
+        <a href="https://en.wiktionary.org/wiki/${encodeURIComponent(main)}" target="_blank" rel="noopener">Wiktionary</a>
+        <a href="https://www.gavo.t.u-tokyo.ac.jp/ojad/search/index/word:${encodeURIComponent(main)}" target="_blank" rel="noopener">OJAD</a>
+      </div>
+    </details>
   `;
 }
 
@@ -1206,7 +1616,7 @@ function showPopup(tokIdx, x, y){
   const showSent = !!sentence && tok.sentIdx >= 0;
   const tags = (posStr ? `<span class="tag">${escapeHtml(posStr)}</span>` : '') + (isConj ? `<span class="tag">词典形：${escapeHtml(tok.basic)}</span>` : '');
 
-  popup.innerHTML = buildPopupHtml({ main: tok.surface, reading: tok.reading !== tok.surface ? tok.reading : '', metaTags: tags, showSent, showSpeakFrom: showSent });
+  popup.innerHTML = buildPopupHtml({ main: tok.surface, reading: tok.reading !== tok.surface ? tok.reading : '', metaTags: tags, showSent, showSpeakFrom: showSent, sentence });
   popup.querySelector('.popup-close').onclick = hidePopup;
   popup.querySelector('[data-act="speak"]').onclick = ()=>speakWord(query);
   popup.querySelector('[data-act="add"]').onclick = ()=>addToVocab(tokIdx);
@@ -1246,7 +1656,7 @@ function showPopupByText(rawText, x, y, tokIdxs){
 
   const reading = virtualTok.reading && virtualTok.reading !== text ? virtualTok.reading : '';
 
-  popup.innerHTML = buildPopupHtml({ main: text, reading, metaTags: tags, showSent: true, showSpeakFrom: virtualTok.sentIdx >= 0 });
+  popup.innerHTML = buildPopupHtml({ main: text, reading, metaTags: tags, showSent: true, showSpeakFrom: virtualTok.sentIdx >= 0, sentence: virtualTok.sentIdx >= 0 ? (state.sentences[virtualTok.sentIdx]?.text || '') : '' });
   popup.querySelector('.popup-close').onclick = hidePopup;
   popup.querySelector('[data-act="speak"]').onclick = ()=>speakWord(text);
   popup.querySelector('[data-act="add"]').onclick = ()=>{
@@ -1440,6 +1850,7 @@ function openLoadModal(){
       <div class="tabs">
         <button class="tab active" data-tab="file">上传文件</button>
         <button class="tab" data-tab="paste">粘贴文本</button>
+        <button class="tab" data-tab="web">网页链接</button>
         <button class="tab" data-tab="twitter">推特链接</button>
         <button class="tab" data-tab="ocr">截图 OCR</button>
         <button class="tab" data-tab="recent">最近阅读</button>
@@ -1459,6 +1870,14 @@ function openLoadModal(){
         <p class="hint">粘贴日语正文。</p>
         <textarea id="pasteArea" rows="10" placeholder="在此粘贴日语文本..."></textarea>
         <div class="row-btns"><button id="btnParse" class="primary">解析并阅读</button><button id="btnSample">填入示例</button></div>
+      </div>
+
+      <div class="tab-panel hidden" data-panel="web">
+        <p class="hint">粘贴日语网页网址，自动提取正文并转换成阅读模式。支持常见文章页，并针对 Pixiv 小说提供专门解析。登录限制、动态加载或网站反爬可能导致失败。</p>
+        <input type="url" id="webUrl" placeholder="https://www.pixiv.net/novel/show.php?id=..." style="width:100%">
+        <div class="row-btns"><button id="btnLoadWeb" class="primary">解析网页并阅读</button><button id="btnPasteWeb" type="button">粘贴剪贴板</button></div>
+        <div id="webInfo" class="file-info hidden"></div>
+        <p class="hint" style="margin-top:10px">说明：只读取你有权访问的公开网页，不绕过登录、付费墙或作品权限。遇到 Pixiv 限制作品，可继续使用复制正文或文件导入。</p>
       </div>
 
       <div class="tab-panel hidden" data-panel="twitter">
@@ -1541,6 +1960,104 @@ function openLoadModal(){
     }catch(err){ tInfo.innerHTML = `<span style="color:#d9534f">失败：${escapeHtml(err.message)}</span>`; console.error(err); }
   };
 
+  // 通用网页 / Pixiv 小说导入
+  const webInfo = $('#webInfo');
+  const loadWeb = async ()=>{
+    const url = $('#webUrl').value.trim();
+    if(!url){ toast('请先输入网页网址'); return; }
+    webInfo.classList.remove('hidden');
+    webInfo.textContent = '正在安全获取网页并提取正文…';
+    $('#btnLoadWeb').disabled = true;
+    try{
+      const response = await fetch('/api/import/url', {
+        method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({url})
+      });
+      const data = await response.json();
+      if(response.status === 401 || data?.error?.code === 'AUTH_REQUIRED'){
+        webInfo.innerHTML = '<span style="color:#b45345">需要先登录阅读器服务，网页解析和 AI 服务共用访问密码。</span><div class="row-btns" style="margin-top:10px"><button type="button" id="btnWebAuthSettings" class="primary">前往设置并登录</button><button type="button" id="btnWebRetry">登录后重试</button></div>';
+        $('#btnWebAuthSettings').onclick=()=>openSettingsModal();
+        $('#btnWebRetry').onclick=()=>$('#btnLoadWeb').click();
+        return;
+      }
+      if(!response.ok) throw new Error(data?.error?.message || '网页解析失败');
+      if(data.kind === 'pixiv-series'){
+        const existingBooks=getBooks();
+        webInfo.innerHTML = '<b>' + escapeHtml(data.title) + '</b><br>' +
+          (data.author ? '作者：' + escapeHtml(data.author) + ' · ' : '') +
+          '系列章节：' + data.chapters.length + (data.total > data.chapters.length ? ' / ' + data.total : '') +
+          '<div class="series-import-tools"><label>保存到书架</label><select id="pixivSeriesBook" style="width:100%"><option value="">新建系列书籍</option>' +
+          existingBooks.map(b=>'<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.title) + '</option>').join('') +
+          '</select><input id="pixivSeriesBookTitle" style="width:100%;margin-top:8px" maxlength="120" value="' + escapeHtml(data.title) + '" placeholder="书籍名称">' +
+          '<div class="series-import-actions"><button type="button" id="btnPixivImportAll" class="primary">连续导入已获取章节</button></div></div>' +
+          '<div id="pixivSeriesChapterList" class="series-chapter-list">' +
+          data.chapters.map((chapter,i)=>'<div class="series-chapter-row"><span class="series-chapter-no">' + String(i+1).padStart(2,'0') + '</span><span class="series-chapter-title">' + escapeHtml(chapter.title) + '</span><button type="button" data-pixiv-chapter="' + escapeHtml(chapter.id) + '">导入</button></div>').join('') +
+          '</div><p class="hint">逐章导入会按系列顺序保存到同一本书。当前版本每次最多读取 30 个目录条目；更多章节的分页加载将在后续版本加入。受 Pixiv 登录、权限及接口限制的章节可能无法读取。</p>';
+        const targetBook=()=>$('#pixivSeriesBook').value;
+        const targetTitle=()=>$('#pixivSeriesBookTitle').value.trim() || data.title;
+        // Lock the first created book ID for the rest of this series import session.
+        let activeTargetBookId=targetBook();
+        const setSeriesBusy=(busy)=>{$$('#pixivSeriesChapterList button, #btnPixivImportAll').forEach(b=>b.disabled=busy);};
+        const importChapter=async(chapter)=>{
+          const resp=await fetch('/api/import/url',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:chapter.url})});
+          const item=await resp.json();
+          if(!resp.ok) throw new Error(item?.error?.message || '章节解析失败');
+          if(!item.text || item.text.length<20) throw new Error('章节正文为空');
+          await renderArticle(item.text,{title:item.title || chapter.title,sourceUrl:item.sourceUrl || chapter.url});
+          const savedBookId=await addCurrentArticleToBook({bookId:activeTargetBookId,bookTitle:targetTitle(),chapterTitle:chapter.title || item.title});
+          if(!savedBookId) throw new Error('章节未能保存到书架');
+          activeTargetBookId=savedBookId;
+          $('#pixivSeriesBook').value=savedBookId;
+          return item;
+        };
+        $$('#pixivSeriesChapterList [data-pixiv-chapter]').forEach(button=>{
+          button.onclick=async()=>{
+            const chapter=data.chapters.find(x=>x.id===button.dataset.pixivChapter);
+            if(!chapter) return;
+            button.disabled=true; button.textContent='导入中…';
+            try{await importChapter(chapter);button.textContent='已导入';}
+            catch(error){button.disabled=false;button.textContent='重试';toast(chapter.title+'：'+error.message,6000);}
+          };
+        });
+        $('#btnPixivImportAll').onclick=async()=>{
+          const btn=$('#btnPixivImportAll'); setSeriesBusy(true); btn.textContent='正在连续导入…';
+          let success=0; const failures=[];
+          for(const chapter of data.chapters){
+            try{await importChapter(chapter);success++;
+              const row=$$('#pixivSeriesChapterList [data-pixiv-chapter]').find(x=>x.dataset.pixivChapter===chapter.id);
+              if(row){row.textContent='已导入';row.disabled=true;}
+            }catch(error){failures.push(chapter.title+': '+error.message);}
+          }
+          setSeriesBusy(false); btn.textContent='再次导入未完成章节';
+          toast('系列导入完成：成功 '+success+' 章，失败 '+failures.length+' 章',6000);
+          if(failures.length) console.warn('[Pixiv series import]',failures);
+        };
+        return;
+      }
+      const text = String(data.text || '').trim();
+      if(text.length < 20) throw new Error('提取到的正文太短，无法阅读。');
+      webInfo.innerHTML = '<b>' + escapeHtml(data.title || '网页文章') + '</b><br>来源：' +
+        escapeHtml(new URL(data.sourceUrl || url).hostname) + ' · ' +
+        Number(data.length || text.length).toLocaleString() + ' 字符<br>正在分词渲染…';
+      const title = data.author ? data.title + ' · ' + data.author : data.title;
+      closeModal();
+      toast('网页正文已提取，正在载入…', 1800);
+      await renderArticle(text, {title:title || '网页文章', sourceUrl:data.sourceUrl || url});
+      setStatus('已载入网页：' + (title || '文章'));
+    }catch(err){
+      webInfo.innerHTML = '<span style="color:#b45345">解析失败：' + escapeHtml(err.message) + '</span>';
+    }finally{
+      $('#btnLoadWeb').disabled = false;
+    }
+  };
+  $('#btnLoadWeb').onclick = loadWeb;
+  $('#webUrl').addEventListener('keydown', e=>{ if(e.key==='Enter') loadWeb(); });
+  $('#btnPasteWeb').onclick = async ()=>{
+    try{ $('#webUrl').value = await navigator.clipboard.readText(); }
+    catch{ toast('浏览器未允许读取剪贴板，请手动粘贴网址。'); }
+  };
+
   // OCR
   const ocrDrop = $('#ocrDrop'); const ocrInput = $('#ocrInput'); const ocrInfo = $('#ocrInfo');
   const handleOcrFile = async (file)=>{
@@ -1587,19 +2104,25 @@ function openLoadModal(){
 
     $$('#recentList .recent-item').forEach(item => {
       const key = item.dataset.key;
-      item.onclick = (e) => {
+      item.onclick = async (e) => {
         if(e.target.closest('.ri-del')) return;
         const entry = getRecent().find(x => x.key === key);
         if(!entry){ toast('记录已失效'); return; }
-        // 由于只存了 preview 和长度，无法直接恢复正文。这里只提示用户重新载入原文。
-        // 更好的方案：存完整正文到 localStorage（可能超容量），或用 IndexedDB
-        toast('请重新载入原文（最近列表目前仅记录入口）', 2500);
-        closeModal();
+        item.style.opacity = '.6';
+        try{
+          const articleText = await idbGet('article_' + key);
+          if(!articleText){ toast('这是一条旧版阅读记录，请重新载入原文', 3000); item.style.opacity = ''; return; }
+          const progress = getProgress(key);
+          closeModal();
+          await renderArticle(articleText, { title:entry.title, restoreProgress:true, progress });
+          toast('已恢复文章和阅读进度');
+        }catch(err){ item.style.opacity = ''; toast('恢复失败：' + err.message, 3000); }
       };
       item.querySelector('.ri-del').onclick = (e) => {
         e.stopPropagation();
         const list = getRecent().filter(x => x.key !== key);
         saveRecentList(list);
+        idbDelete('article_' + key).catch(()=>{});
         renderRecentList();
       };
     });
@@ -1625,12 +2148,11 @@ function openSettingsModal(){
       <div class="setting-row"><label>语速</label><input type="range" id="setRate" min="0.5" max="2" step="0.05" value="${s.rate}"><span class="val" id="valRate">${s.rate}×</span></div>
       <div class="setting-row"><label>音调</label><input type="range" id="setPitch" min="0.5" max="2" step="0.05" value="${s.pitch}"><span class="val" id="valPitch">${s.pitch}</span></div>
 
-      <div class="section-title">AI（OpenAI 兼容接口）</div>
-      <div class="setting-row"><label>API Key</label><input type="password" id="setApiKey" value="${escapeHtml(s.apiKey||'')}" placeholder="sk-... 或中转 Key"></div>
-      <div class="setting-row"><label>Base URL</label><input type="text" id="setApiBase" value="${escapeHtml(s.apiBase||'')}" placeholder="https://api.openai.com/v1"></div>
-      <div class="setting-row"><label>模型</label><input type="text" id="setApiModel" value="${escapeHtml(s.apiModel||'')}" placeholder="gpt-4o-mini"></div>
-      <div class="setting-row" style="gap:8px"><button id="btnAiTest" style="flex:0 0 auto">测试连接</button><span id="aiTestResult" style="font-size:12px;color:var(--fg-dim)"></span></div>
-      <p class="hint" style="margin-top:4px">· Base URL 通常填到 <code>/v1</code>。<br>· AI 讲解与句子解析共用此配置，结果分别缓存。</p>
+      <div class="section-title">AI 服务与安全</div>
+      <p class="hint">API Key、服务商 Base URL 和模型 ID 均由服务器环境变量管理，不会保存在浏览器。网页解析与 AI 功能共用阅读器访问密码。当前服务器模型：<b id="aiServerModel">读取中…</b></p>
+      <div class="setting-row"><label>访问密码</label><input type="password" id="setAppPassword" autocomplete="current-password" placeholder="输入部署时设置的 APP_PASSWORD"></div>
+      <div class="setting-row" style="gap:8px"><button id="btnAiLogin" style="flex:0 0 auto">登录阅读器服务</button><button id="btnAiTest" style="flex:0 0 auto">测试 AI 连接</button><button id="btnAiLogout" style="flex:0 0 auto">退出登录</button><span id="aiTestResult" style="font-size:12px;color:var(--fg-dim)"></span></div>
+      <p class="hint" style="margin-top:4px">登录后会建立 HttpOnly 会话 Cookie，网页解析和 AI 请求都需要有效会话。更换模型或 API 服务商时，请在 Render 的 Environment 中修改 <code>AI_BASE_URL</code>、<code>AI_MODEL</code> 和 <code>AI_API_KEY</code>，然后重新部署。</p>
 
       <div class="section-title">音调与词典</div>
       <div class="setting-row" style="gap:8px"><button id="btnDictStatus" style="flex:0 0 auto">显示词典状态</button><button id="btnDictReset" style="flex:0 0 auto">清空词典缓存</button></div>
@@ -1661,17 +2183,39 @@ function openSettingsModal(){
   bindSeg('#segDir', s.vertical ? 'v' : 'h', v => settings.vertical = v === 'v');
   $('#setRate').oninput = e => { $('#valRate').textContent = e.target.value + '×'; };
   $('#setPitch').oninput = e => { $('#valPitch').textContent = e.target.value; };
-  $('#btnAiTest').onclick = async ()=>{
-    const out = $('#aiTestResult'); const key = $('#setApiKey').value.trim(); const base = $('#setApiBase').value.trim(); const model = $('#setApiModel').value.trim();
-    if(!key || !base || !model){ out.style.color = '#d9534f'; out.textContent = '请先填完整 Key、Base、模型'; return; }
-    out.style.color = 'var(--fg-dim)'; out.textContent = '测试中…';
+  const aiModelEl = $('#aiServerModel');
+  refreshAiServerStatus().then(status=>{
+    if(aiModelEl) aiModelEl.textContent = status.model || (status.configured ? '已配置' : '未配置');
+    const out = $('#aiTestResult');
+    if(out && status.authenticated) out.textContent = '已登录';
+  });
+  $('#btnAiLogin').onclick = async ()=>{
+    const out = $('#aiTestResult'); const password = $('#setAppPassword').value;
+    if(!password){ out.style.color = '#842029'; out.textContent = '请输入访问密码'; return; }
+    out.style.color = 'var(--fg-dim)'; out.textContent = '正在登录…';
     try{
-      const oldKey = settings.apiKey, oldBase = settings.apiBase, oldModel = settings.apiModel;
-      settings.apiKey = key; settings.apiBase = base; settings.apiModel = model;
+      const resp = await fetch('/api/login', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password}) });
+      const data = await resp.json();
+      if(!resp.ok) throw new Error(data?.error?.message || '登录失败');
+      $('#setAppPassword').value = '';
+      await refreshAiServerStatus();
+      out.style.color = '#0f5132'; out.textContent = '登录成功 ✔';
+    }catch(e){ out.style.color = '#842029'; out.textContent = e.message; }
+  };
+  $('#btnAiTest').onclick = async ()=>{
+    const out = $('#aiTestResult'); out.style.color = 'var(--fg-dim)'; out.textContent = '测试中…';
+    try{
       const reply = await callAiApi([{ role:'user', content:'用中文回答一个字：好' }], { temperature:0 });
-      settings.apiKey = oldKey; settings.apiBase = oldBase; settings.apiModel = oldModel;
-      out.style.color = '#0f5132'; out.textContent = '连接成功 ✔ 回复：' + (reply || '（空）');
+      out.style.color = '#0f5132'; out.textContent = '连接成功 ✔ 回复：' + reply;
     }catch(e){ out.style.color = '#842029'; out.textContent = '失败：' + e.message; }
+  };
+  $('#btnAiLogout').onclick = async ()=>{
+    const out = $('#aiTestResult');
+    try{
+      await fetch('/api/logout', { method:'POST', credentials:'same-origin' });
+      await refreshAiServerStatus();
+      out.style.color = 'var(--fg-dim)'; out.textContent = '已退出登录';
+    }catch(e){ out.style.color = '#842029'; out.textContent = '退出失败：' + e.message; }
   };
   $('#btnDictStatus').onclick = ()=>{
     if(state.dictReady){ showDictBanner('success', '<b>离线词典已就绪</b>，' + (state.zhGloss?.size ? `中文补充 ${state.zhGloss.size} 词条` : '未加载中文补充')); }
@@ -1684,14 +2228,11 @@ function openSettingsModal(){
   $('#btnSaveSettings').onclick = ()=>{
     settings.rate = Number($('#setRate').value); settings.pitch = Number($('#setPitch').value);
     settings.voiceURI = voiceSel.value || '';
-    settings.apiKey = $('#setApiKey').value.trim();
-    settings.apiBase = $('#setApiBase').value.trim() || DEFAULT_SETTINGS.apiBase;
-    settings.apiModel = $('#setApiModel').value.trim() || DEFAULT_SETTINGS.apiModel;
     saveSettings(); pickVoice(); applySettings(); closeModal(); toast('设置已保存');
   };
   $('#btnResetSettings').onclick = ()=>{
     if(!confirm('恢复默认设置？')) return;
-    const keep = { apiKey: settings.apiKey, apiBase: settings.apiBase, apiModel: settings.apiModel, voiceURI: settings.voiceURI };
+    const keep = { voiceURI: settings.voiceURI };
     settings = { ...DEFAULT_SETTINGS, ...keep };
     saveSettings(); pickVoice(); applySettings(); closeModal(); toast('已恢复默认外观');
   };
@@ -1701,6 +2242,15 @@ function openSettingsModal(){
 $('#btnLoad').onclick = openLoadModal;
 $('#btnSettings').onclick = openSettingsModal;
 $('#btnVocab').onclick = openVocabModal;
+$('#btnSidebarLoad').onclick = openLoadModal;
+$('#btnSidebarRecent').onclick = ()=>{ openLoadModal(); const tab=$('#modalBox .tab[data-tab="recent"]'); tab?.click(); };
+$('#btnSidebarBooks').onclick = openBookshelfModal;
+$('#btnAddToBook').onclick = openAddToBookModal;
+$('#btnPrevBookChapter').onclick = ()=>openBookChapterByOffset(-1).catch(e=>toast('上一章打开失败：'+e.message,5000));
+$('#btnNextBookChapter').onclick = ()=>openBookChapterByOffset(1).catch(e=>toast('下一章打开失败：'+e.message,5000));
+$('#btnSidebarVocab').onclick = openVocabModal;
+$('#btnSidebarSearch').onclick = openSearch;
+$('#btnSidebarSettings').onclick = openSettingsModal;
 $('#btnSpeak').onclick = startSpeak;
 $('#btnPause').onclick = pauseSpeak;
 $('#btnStop').onclick = stopSpeak;
