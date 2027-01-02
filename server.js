@@ -251,13 +251,22 @@ app.post('/api/import/url', importLimiter, requireSession, async (req, res) => {
     let result;
     if (pixivHost && /\/novel\/series\/(\d+)/i.test(initial.pathname)) {
       const seriesId = initial.pathname.match(/\/novel\/series\/(\d+)/i)?.[1];
-      const apiUrl = 'https://www.pixiv.net/ajax/novel/series/' + seriesId + '?p=1&limit=30&order=asc';
-      const apiResponse = await fetchPublicHtml(apiUrl);
-      let payload;
-      try { payload = JSON.parse(apiResponse.html); } catch { payload = null; }
-      const body = payload?.body;
-      if (!payload || payload.error || !body) throw new Error('无法读取 Pixiv 系列信息。系列可能需要登录、受到访问限制，或 Pixiv 暂时拒绝了请求。');
-      const rawItems = body.novels || body.seriesContent || body.contents || body.displaySeriesContent || [];
+      const apiHeaders = { 'Accept':'application/json, text/plain, */*', 'X-Requested-With':'XMLHttpRequest', 'Referer':initial.href };
+      const getPixivJson = async (apiUrl) => {
+        const response = await fetchPublicHtml(apiUrl);
+        let payload;
+        try { payload = JSON.parse(response.html); } catch { throw new Error('Pixiv 系列接口返回的不是有效 JSON。'); }
+        if (!payload || payload.error || !payload.body) throw new Error(payload?.message || 'Pixiv 系列接口未返回 body。');
+        return payload.body;
+      };
+      // Pixiv returns series metadata and chapter items from two distinct endpoints.
+      const [seriesBody, contentBody] = await Promise.all([
+        getPixivJson('https://www.pixiv.net/ajax/novel/series/' + seriesId + '?lang=ja'),
+        getPixivJson('https://www.pixiv.net/ajax/novel/series_content/' + seriesId + '?limit=30&last_order=0&order_by=asc&lang=ja')
+      ]);
+      const rawItems = contentBody?.page?.seriesContents ||
+        contentBody?.seriesContents || contentBody?.novels ||
+        contentBody?.contents || contentBody?.thumbnails?.novel || [];
       const items = Array.isArray(rawItems) ? rawItems : Object.values(rawItems || {});
       const chapters = items.map((item, index) => {
         const id = String(item.id || item.novelId || item.contentId || item.workId || '');
@@ -269,18 +278,27 @@ app.post('/api/import/url', importLimiter, requireSession, async (req, res) => {
           url: 'https://www.pixiv.net/novel/show.php?id=' + id
         };
       }).filter(Boolean);
-      if (!chapters.length) throw new Error('已识别系列网址，但没有取得章节目录。Pixiv 可能调整了接口格式，或该系列需要登录。');
+      if (!chapters.length) {
+        const titlesBody = await getPixivJson('https://www.pixiv.net/ajax/novel/series/' + seriesId + '/content_titles?lang=ja');
+        const titleItems = Array.isArray(titlesBody) ? titlesBody : Object.values(titlesBody || {});
+        for (const [index,item] of titleItems.entries()) {
+          const id=String(item.id || item.novelId || '');
+          if (/^\\d+$/.test(id)) chapters.push({id,title:String(item.title || ('第 '+(index+1)+' 章')).slice(0,160),order:Number(item.order || index+1),url:'https://www.pixiv.net/novel/show.php?id='+id});
+        }
+      }
+      if (!chapters.length) throw new Error('已读取 Pixiv 系列接口，但返回内容中没有可识别的章节。请确认该系列对当前访问权限开放；若仍失败，需要检查 Pixiv 实际接口响应。');
+      const total = Number(seriesBody.displaySeriesContentCount || seriesBody.publishedContentCount || seriesBody.contentCount || contentBody.total || chapters.length);
       result = {
         kind:'pixiv-series',
-        title:String(body.title || body.seriesTitle || 'Pixiv 小说系列').slice(0,160),
-        author:String(body.userName || body.user?.name || '').slice(0,100),
+        title:String(seriesBody.title || seriesBody.seriesTitle || 'Pixiv 小说系列').slice(0,160),
+        author:String(seriesBody.userName || seriesBody.user?.name || '').slice(0,100),
         seriesId,
         sourceUrl:initial.href,
         chapters:chapters.slice(0,100),
-        total:Number(body.total || body.contentCount || chapters.length)
+        total
       };
       return res.json({ ok:true, ...result });
-    } else if (pixivHost) {
+else if (pixivHost) {
       const id = initial.searchParams.get('id') || initial.pathname.match(/\/novel\/(?:show\.php|[a-z]+)\/(\d+)/i)?.[1];
       if (!id || !/^\d+$/.test(id)) throw new Error('无法从 Pixiv 小说网址中识别作品 ID。');
       let apiError = '';
