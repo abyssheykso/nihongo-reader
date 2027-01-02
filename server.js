@@ -144,10 +144,31 @@ async function fetchPublicHtml(rawUrl) {
       }
     } finally { try { reader.releaseLock(); } catch {} }
     const buffer = Buffer.concat(chunks);
-    const charset = (type.match(/charset=([^;]+)/i)?.[1] || 'utf-8').replace(/["']/g,'').trim();
-    let html;
-    try { html = new TextDecoder(charset).decode(buffer); } catch { html = buffer.toString('utf8'); }
-    return { html, url:url.href, contentType:type };
+    // HTML pages often declare their encoding in a meta tag instead of the HTTP header.
+    // Aozora Bunko and older Japanese sites may use Shift_JIS / EUC-JP.
+    const headerCharset = (type.match(/charset\\s*=\\s*([^;]+)/i)?.[1] || '').replace(/["']/g,'').trim();
+    const sniff = buffer.subarray(0, Math.min(buffer.length, 12000)).toString('latin1');
+    const metaCharset = sniff.match(/<meta[^>]+charset\\s*=\\s*["']?([\\w.-]+)/i)?.[1] ||
+      sniff.match(/<meta[^>]+content=["'][^"']*charset=([\\w.-]+)/i)?.[1] || '';
+    const declaredCharset = headerCharset || metaCharset;
+    const candidates = [...new Set([declaredCharset, 'utf-8', 'shift_jis', 'euc-jp', 'iso-2022-jp'].filter(Boolean))];
+    const scoreText = value => {
+      const replacements = (value.match(/\\uFFFD/g) || []).length;
+      const controls = (value.match(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g) || []).length;
+      const japanese = (value.match(/[\\u3040-\\u30FF\\u3400-\\u9FFF]/g) || []).length;
+      const mojibake = (value.match(/(?:縺|繧|ã.|Ã.|�)/g) || []).length;
+      return japanese * 2 - replacements * 30 - controls * 20 - mojibake * 8;
+    };
+    let html = '', bestScore = -Infinity;
+    for (const charset of candidates) {
+      try {
+        const decoded = new TextDecoder(charset, { fatal:false }).decode(buffer);
+        const score = scoreText(decoded) + (charset === declaredCharset ? 1 : 0);
+        if (score > bestScore) { html = decoded; bestScore = score; }
+      } catch {}
+    }
+    if (!html) html = buffer.toString('utf8');
+    return { html, url:url.href, contentType:type, charset:declaredCharset || 'auto' };
   }
   throw new Error('无法完成网页重定向。');
 }
