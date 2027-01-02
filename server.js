@@ -265,12 +265,12 @@ app.post('/api/import/url', importLimiter, requireSession, async (req, res) => {
         getPixivJson('https://www.pixiv.net/ajax/novel/series_content/' + seriesId + '?limit=30&last_order=0&order_by=asc&lang=ja')
       ]);
       const rawItems = contentBody?.page?.seriesContents ||
-        contentBody?.seriesContents || contentBody?.novels ||
-        contentBody?.contents || contentBody?.thumbnails?.novel || [];
+        contentBody?.thumbnails?.novel || contentBody?.seriesContents ||
+        contentBody?.novels || contentBody?.contents || [];
       const items = Array.isArray(rawItems) ? rawItems : Object.values(rawItems || {});
       const chapters = items.map((item, index) => {
         const id = String(item.id || item.novelId || item.contentId || item.workId || '');
-        if (!/^\\d+$/.test(id)) return null;
+        if (!/^\d+$/.test(id)) return null;
         return {
           id,
           title: String(item.title || item.name || ('第 ' + (index + 1) + ' 章')).slice(0,160),
