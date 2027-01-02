@@ -298,7 +298,7 @@ app.post('/api/import/url', importLimiter, requireSession, async (req, res) => {
         total
       };
       return res.json({ ok:true, ...result });
-else if (pixivHost) {
+    } else if (pixivHost) {
       const id = initial.searchParams.get('id') || initial.pathname.match(/\/novel\/(?:show\.php|[a-z]+)\/(\d+)/i)?.[1];
       if (!id || !/^\d+$/.test(id)) throw new Error('无法从 Pixiv 小说网址中识别作品 ID。');
       let apiError = '';
