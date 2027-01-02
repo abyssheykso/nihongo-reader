@@ -281,6 +281,13 @@ body { background:var(--bg); }
 .series-chapter-title { flex:1; min-width:0; color:var(--fg); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .series-chapter-row button { flex:0 0 auto; padding:6px 10px; border:1px solid var(--border); border-radius:8px; color:var(--accent); background:var(--bg-elev); font-size:11px; }
 .series-chapter-row button:disabled { opacity:.55; }
+ .book-chapter-nav { max-width:790px; margin:0 auto 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border:1px solid var(--border); border-radius:14px; background:var(--bg-elev); box-shadow:0 4px 18px rgba(30,30,25,.035); }
+.book-chapter-nav.hidden { display:none; }
+.book-chapter-nav button { border:1px solid var(--border); border-radius:9px; padding:7px 11px; color:var(--accent); background:var(--bg); font-size:12px; white-space:nowrap; }
+.book-chapter-nav button:disabled { opacity:.35; cursor:not-allowed; }
+.book-nav-center { flex:1; min-width:0; text-align:center; display:flex; flex-direction:column; gap:2px; }
+.book-nav-center span { color:var(--fg); font-size:12px; font-weight:750; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.book-nav-center small { color:var(--fg-dim); font-size:10px; }
 .book-card {
   border:1px solid var(--border); border-radius:16px; background:var(--bg-elev);
   padding:16px; margin:12px 0; box-shadow:0 6px 22px rgba(30,30,25,.035);
@@ -364,6 +371,11 @@ body { background:var(--bg); }
   <div id="dictBanner" class="hidden"></div>
 
   <main id="readerWrap">
+    <div id="bookChapterNav" class="book-chapter-nav hidden">
+      <button type="button" id="btnPrevBookChapter" title="上一章">← 上一章</button>
+      <div class="book-nav-center"><span id="bookNavTitle">小说阅读</span><small id="bookNavMeta"></small></div>
+      <button type="button" id="btnNextBookChapter" title="下一章">下一章 →</button>
+    </div>
     <article id="readerContent">
       <div class="empty-hint">
         <h2>📖 日语阅读器</h2>
@@ -538,6 +550,9 @@ async function addCurrentArticleToBook({bookId='', bookTitle='', chapterTitle=''
   book.chapters.push(chapter);
   book.updatedAt=Date.now();
   saveBooks(books);
+  state.currentBookId=book.id;
+  state.currentChapterId=chapter.id;
+  updateBookChapterNav();
   toast('已加入「' + book.title + '」书架');
   return book.id;
 }
@@ -619,7 +634,7 @@ function openBookshelfModal(){
           return;
         }
         const progress=getProgress(hashText(text));
-        await renderArticle(text,{title:chapter.title,restoreProgress:!!progress,progress});
+        await renderArticle(text,{title:chapter.title,restoreProgress:!!progress,progress,bookId:book.id,chapterId:chapter.id});
         state.currentArticleTitle=chapter.title;
         state.currentArticleSource=chapter.sourceUrl||'';
         closeModal();
@@ -646,6 +661,33 @@ function openBookshelfModal(){
   `);
   $('#modalBox [data-close]').onclick=closeModal;
   render();
+}
+
+function updateBookChapterNav(){
+  const nav=$('#bookChapterNav'); if(!nav) return;
+  const book=getBooks().find(x=>x.id===state.currentBookId);
+  const chapters=book?.chapters||[];
+  const index=chapters.findIndex(x=>x.id===state.currentChapterId);
+  if(!book || index<0){ nav.classList.add('hidden'); return; }
+  nav.classList.remove('hidden');
+  $('#bookNavTitle').textContent=book.title;
+  $('#bookNavMeta').textContent='第 '+(index+1)+' / '+chapters.length+' 章 · '+(chapters[index]?.title||'');
+  $('#btnPrevBookChapter').disabled=index<=0;
+  $('#btnNextBookChapter').disabled=index>=chapters.length-1;
+}
+async function openBookChapterByOffset(offset){
+  const book=getBooks().find(x=>x.id===state.currentBookId);
+  if(!book) return;
+  const index=book.chapters.findIndex(x=>x.id===state.currentChapterId);
+  const chapter=book.chapters[index+offset];
+  if(!chapter) return;
+  const text=await idbGet('book_chapter_'+chapter.id);
+  if(!text){toast('章节正文缓存不存在，无法打开该章节。',4500);return;}
+  const progress=getProgress(hashText(text));
+  await renderArticle(text,{title:chapter.title,restoreProgress:!!progress,progress,bookId:book.id,chapterId:chapter.id,sourceUrl:chapter.sourceUrl||''});
+  state.currentArticleTitle=chapter.title;
+  state.currentArticleSource=chapter.sourceUrl||'';
+  $('#readerWrap').scrollTo?.({top:0,behavior:'smooth'});
 }
 
 /* ================= 阅读进度 ================= */
@@ -718,6 +760,8 @@ const state = {
   currentArticleText:'',
   currentArticleTitle:'',
   currentArticleSource:'',
+  currentBookId:null,
+  currentChapterId:null,
   searchHits:[], searchIdx:-1,
   progressTimer:null
 };
@@ -1224,6 +1268,9 @@ async function renderArticle(text, opts={}){
   const titlePreview = String(text).replace(/\s+/g,' ').trim().slice(0,36);
   state.currentArticleTitle = String(opts.title || titlePreview || '未命名文章');
   state.currentArticleSource = String(opts.sourceUrl || '');
+  state.currentBookId = opts.bookId || null;
+  state.currentChapterId = opts.chapterId || null;
+  updateBookChapterNav();
 
   // 记录最近阅读（除非明确禁止）
   if(!opts.noRecent){
@@ -2148,6 +2195,8 @@ $('#btnSidebarLoad').onclick = openLoadModal;
 $('#btnSidebarRecent').onclick = ()=>{ openLoadModal(); const tab=$('#modalBox .tab[data-tab="recent"]'); tab?.click(); };
 $('#btnSidebarBooks').onclick = openBookshelfModal;
 $('#btnAddToBook').onclick = openAddToBookModal;
+$('#btnPrevBookChapter').onclick = ()=>openBookChapterByOffset(-1).catch(e=>toast('上一章打开失败：'+e.message,5000));
+$('#btnNextBookChapter').onclick = ()=>openBookChapterByOffset(1).catch(e=>toast('下一章打开失败：'+e.message,5000));
 $('#btnSidebarVocab').onclick = openVocabModal;
 $('#btnSidebarSearch').onclick = openSearch;
 $('#btnSidebarSettings').onclick = openSettingsModal;
