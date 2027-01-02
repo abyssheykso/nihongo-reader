@@ -1665,7 +1665,7 @@ function openSettingsModal(){
       <div class="section-title">AI 服务与安全</div>
       <p class="hint">API Key、服务商 Base URL 和模型 ID 均由服务器环境变量管理，不会保存在浏览器。当前服务器模型：<b id="aiServerModel">读取中…</b></p>
       <div class="setting-row"><label>访问密码</label><input type="password" id="setAppPassword" autocomplete="current-password" placeholder="输入部署时设置的 APP_PASSWORD"></div>
-      <div class="setting-row" style="gap:8px"><button id="btnAiLogin" style="flex:0 0 auto">登录 AI 服务</button><button id="btnAiTest" style="flex:0 0 auto">测试连接</button><span id="aiTestResult" style="font-size:12px;color:var(--fg-dim)"></span></div>
+      <div class="setting-row" style="gap:8px"><button id="btnAiLogin" style="flex:0 0 auto">登录 AI 服务</button><button id="btnAiTest" style="flex:0 0 auto">测试连接</button><button id="btnAiLogout" style="flex:0 0 auto">退出登录</button><span id="aiTestResult" style="font-size:12px;color:var(--fg-dim)"></span></div>
       <p class="hint" style="margin-top:4px">登录后使用 HttpOnly 会话 Cookie。更换模型或 API 服务商时，请在 Render 的 Environment 中修改 <code>AI_BASE_URL</code>、<code>AI_MODEL</code> 和 <code>AI_API_KEY</code>，然后重新部署。</p>
 
       <div class="section-title">音调与词典</div>
@@ -1722,6 +1722,14 @@ function openSettingsModal(){
       const reply = await callAiApi([{ role:'user', content:'用中文回答一个字：好' }], { temperature:0 });
       out.style.color = '#0f5132'; out.textContent = '连接成功 ✔ 回复：' + reply;
     }catch(e){ out.style.color = '#842029'; out.textContent = '失败：' + e.message; }
+  };
+  $('#btnAiLogout').onclick = async ()=>{
+    const out = $('#aiTestResult');
+    try{
+      await fetch('/api/logout', { method:'POST', credentials:'same-origin' });
+      await refreshAiServerStatus();
+      out.style.color = 'var(--fg-dim)'; out.textContent = '已退出登录';
+    }catch(e){ out.style.color = '#842029'; out.textContent = '退出失败：' + e.message; }
   };
   $('#btnDictStatus').onclick = ()=>{
     if(state.dictReady){ showDictBanner('success', '<b>离线词典已就绪</b>，' + (state.zhGloss?.size ? `中文补充 ${state.zhGloss.size} 词条` : '未加载中文补充')); }
