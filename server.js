@@ -249,7 +249,38 @@ app.post('/api/import/url', importLimiter, requireSession, async (req, res) => {
     const initial = await assertPublicUrl(input);
     const pixivHost = initial.hostname === 'pixiv.net' || initial.hostname.endsWith('.pixiv.net');
     let result;
-    if (pixivHost) {
+    if (pixivHost && /\/novel\/series\/(\d+)/i.test(initial.pathname)) {
+      const seriesId = initial.pathname.match(/\/novel\/series\/(\d+)/i)?.[1];
+      const apiUrl = 'https://www.pixiv.net/ajax/novel/series/' + seriesId + '?p=1&limit=30&order=asc';
+      const apiResponse = await fetchPublicHtml(apiUrl);
+      let payload;
+      try { payload = JSON.parse(apiResponse.html); } catch { payload = null; }
+      const body = payload?.body;
+      if (!payload || payload.error || !body) throw new Error('无法读取 Pixiv 系列信息。系列可能需要登录、受到访问限制，或 Pixiv 暂时拒绝了请求。');
+      const rawItems = body.novels || body.seriesContent || body.contents || body.displaySeriesContent || [];
+      const items = Array.isArray(rawItems) ? rawItems : Object.values(rawItems || {});
+      const chapters = items.map((item, index) => {
+        const id = String(item.id || item.novelId || item.contentId || item.workId || '');
+        if (!/^\\d+$/.test(id)) return null;
+        return {
+          id,
+          title: String(item.title || item.name || ('第 ' + (index + 1) + ' 章')).slice(0,160),
+          order: Number(item.order || item.contentOrder || index + 1),
+          url: 'https://www.pixiv.net/novel/show.php?id=' + id
+        };
+      }).filter(Boolean);
+      if (!chapters.length) throw new Error('已识别系列网址，但没有取得章节目录。Pixiv 可能调整了接口格式，或该系列需要登录。');
+      result = {
+        kind:'pixiv-series',
+        title:String(body.title || body.seriesTitle || 'Pixiv 小说系列').slice(0,160),
+        author:String(body.userName || body.user?.name || '').slice(0,100),
+        seriesId,
+        sourceUrl:initial.href,
+        chapters:chapters.slice(0,100),
+        total:Number(body.total || body.contentCount || chapters.length)
+      };
+      return res.json({ ok:true, ...result });
+    } else if (pixivHost) {
       const id = initial.searchParams.get('id') || initial.pathname.match(/\/novel\/(?:show\.php|[a-z]+)\/(\d+)/i)?.[1];
       if (!id || !/^\d+$/.test(id)) throw new Error('无法从 Pixiv 小说网址中识别作品 ID。');
       let apiError = '';
