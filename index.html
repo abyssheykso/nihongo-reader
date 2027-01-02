@@ -1892,10 +1892,10 @@ function openLoadModal(){
           '<div class="series-import-tools"><label>保存到书架</label><select id="pixivSeriesBook" style="width:100%"><option value="">新建系列书籍</option>' +
           existingBooks.map(b=>'<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.title) + '</option>').join('') +
           '</select><input id="pixivSeriesBookTitle" style="width:100%;margin-top:8px" maxlength="120" value="' + escapeHtml(data.title) + '" placeholder="书籍名称">' +
-          '<div class="series-import-actions"><button type="button" id="btnPixivImportAll" class="primary">连续导入全部章节</button></div></div>' +
+          '<div class="series-import-actions"><button type="button" id="btnPixivImportAll" class="primary">连续导入已获取章节</button></div></div>' +
           '<div id="pixivSeriesChapterList" class="series-chapter-list">' +
           data.chapters.map((chapter,i)=>'<div class="series-chapter-row"><span class="series-chapter-no">' + String(i+1).padStart(2,'0') + '</span><span class="series-chapter-title">' + escapeHtml(chapter.title) + '</span><button type="button" data-pixiv-chapter="' + escapeHtml(chapter.id) + '">导入</button></div>').join('') +
-          '</div><p class="hint">逐章导入会按系列顺序保存到同一本书。受 Pixiv 登录、权限及接口限制的章节可能无法读取。</p>';
+          '</div><p class="hint">逐章导入会按系列顺序保存到同一本书。当前版本每次最多读取 30 个目录条目；更多章节的分页加载将在后续版本加入。受 Pixiv 登录、权限及接口限制的章节可能无法读取。</p>';
         const targetBook=()=>$('#pixivSeriesBook').value;
         const targetTitle=()=>$('#pixivSeriesBookTitle').value.trim() || data.title;
         const setSeriesBusy=(busy)=>{$('#pixivSeriesChapterList button, #btnPixivImportAll').forEach(b=>b.disabled=busy);};
