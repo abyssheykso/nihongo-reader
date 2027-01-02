@@ -594,8 +594,19 @@ function openBookshelfModal(){
       if(!chapter) return;
       btn.disabled=true;
       try{
-        const text=await idbGet('book_chapter_'+chapter.id);
-        if(!text){ toast('章节正文不存在，可能已被浏览器清理',3500); return; }
+        let text=await idbGet('book_chapter_'+chapter.id);
+        // Recovery path: older/partial bookshelf saves may still have the article in Recent Reading.
+        if(!text && chapter.articleKey){
+          text=await idbGet('article_'+chapter.articleKey);
+          if(text){
+            const restored=await idbPut('book_chapter_'+chapter.id, String(text));
+            if(restored) toast('已从最近阅读缓存恢复书架章节', 2800);
+          }
+        }
+        if(!text){
+          toast('找不到章节正文。请先在「最近阅读」中打开该文章，再重新加入书架。', 5000);
+          return;
+        }
         const progress=getProgress(hashText(text));
         closeModal();
         await renderArticle(text,{title:chapter.title,restoreProgress:!!progress,progress});
@@ -1850,6 +1861,12 @@ function openLoadModal(){
         body:JSON.stringify({url})
       });
       const data = await response.json();
+      if(response.status === 401 || data?.error?.code === 'AUTH_REQUIRED'){
+        webInfo.innerHTML = '<span style="color:#b45345">需要先登录阅读器服务，网页解析和 AI 服务共用访问密码。</span><div class="row-btns" style="margin-top:10px"><button type="button" id="btnWebAuthSettings" class="primary">前往设置并登录</button><button type="button" id="btnWebRetry">登录后重试</button></div>';
+        $('#btnWebAuthSettings').onclick=()=>openSettingsModal();
+        $('#btnWebRetry').onclick=()=>$('#btnLoadWeb').click();
+        return;
+      }
       if(!response.ok) throw new Error(data?.error?.message || '网页解析失败');
       const text = String(data.text || '').trim();
       if(text.length < 20) throw new Error('提取到的正文太短，无法阅读。');
@@ -1965,10 +1982,10 @@ function openSettingsModal(){
       <div class="setting-row"><label>音调</label><input type="range" id="setPitch" min="0.5" max="2" step="0.05" value="${s.pitch}"><span class="val" id="valPitch">${s.pitch}</span></div>
 
       <div class="section-title">AI 服务与安全</div>
-      <p class="hint">API Key、服务商 Base URL 和模型 ID 均由服务器环境变量管理，不会保存在浏览器。当前服务器模型：<b id="aiServerModel">读取中…</b></p>
+      <p class="hint">API Key、服务商 Base URL 和模型 ID 均由服务器环境变量管理，不会保存在浏览器。网页解析与 AI 功能共用阅读器访问密码。当前服务器模型：<b id="aiServerModel">读取中…</b></p>
       <div class="setting-row"><label>访问密码</label><input type="password" id="setAppPassword" autocomplete="current-password" placeholder="输入部署时设置的 APP_PASSWORD"></div>
-      <div class="setting-row" style="gap:8px"><button id="btnAiLogin" style="flex:0 0 auto">登录 AI 服务</button><button id="btnAiTest" style="flex:0 0 auto">测试连接</button><button id="btnAiLogout" style="flex:0 0 auto">退出登录</button><span id="aiTestResult" style="font-size:12px;color:var(--fg-dim)"></span></div>
-      <p class="hint" style="margin-top:4px">登录后使用 HttpOnly 会话 Cookie。更换模型或 API 服务商时，请在 Render 的 Environment 中修改 <code>AI_BASE_URL</code>、<code>AI_MODEL</code> 和 <code>AI_API_KEY</code>，然后重新部署。</p>
+      <div class="setting-row" style="gap:8px"><button id="btnAiLogin" style="flex:0 0 auto">登录阅读器服务</button><button id="btnAiTest" style="flex:0 0 auto">测试 AI 连接</button><button id="btnAiLogout" style="flex:0 0 auto">退出登录</button><span id="aiTestResult" style="font-size:12px;color:var(--fg-dim)"></span></div>
+      <p class="hint" style="margin-top:4px">登录后会建立 HttpOnly 会话 Cookie，网页解析和 AI 请求都需要有效会话。更换模型或 API 服务商时，请在 Render 的 Environment 中修改 <code>AI_BASE_URL</code>、<code>AI_MODEL</code> 和 <code>AI_API_KEY</code>，然后重新部署。</p>
 
       <div class="section-title">音调与词典</div>
       <div class="setting-row" style="gap:8px"><button id="btnDictStatus" style="flex:0 0 auto">显示词典状态</button><button id="btnDictReset" style="flex:0 0 auto">清空词典缓存</button></div>
