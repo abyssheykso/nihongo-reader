@@ -60,7 +60,7 @@ const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHe
 const aiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: 'draft-7', legacyHeaders: false });
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, aiConfigured: Boolean(AI_API_KEY), model: AI_MODEL, authRequired: Boolean(APP_PASSWORD) });
+  res.json({ ok: true, configured: Boolean(AI_API_KEY), model: AI_MODEL, authRequired: Boolean(APP_PASSWORD) });
 });
 
 app.get('/api/session', requireSession, (_req, res) => {
