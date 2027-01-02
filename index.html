@@ -271,6 +271,25 @@ body { background:var(--bg); }
 }
 #readerContent p { margin:0 0 1.55em; }
 #readerContent .tok { border-radius:4px; }
+.book-card {
+  border:1px solid var(--border); border-radius:16px; background:var(--bg-elev);
+  padding:16px; margin:12px 0; box-shadow:0 6px 22px rgba(30,30,25,.035);
+}
+.book-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--border); }
+.book-card-title { color:var(--fg); font-size:16px; font-weight:750; letter-spacing:-.02em; }
+.book-card-meta { color:var(--fg-dim); font-size:11px; margin-top:5px; }
+.book-delete { border:1px solid var(--border); color:var(--fg-dim); background:transparent; border-radius:8px; padding:5px 9px; font-size:11px; }
+.book-delete:hover { color:#b34b42; border-color:#d9aaa3; }
+.book-chapters { padding-top:7px; }
+.book-chapter { width:100%; display:flex; align-items:center; gap:12px; text-align:left; padding:11px 8px; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--fg); cursor:pointer; }
+.book-chapter:last-child { border-bottom:0; }
+.book-chapter:hover { background:var(--bg); }
+.book-chapter:disabled { opacity:.5; cursor:wait; }
+.chapter-number { color:var(--accent); font-size:11px; font-variant-numeric:tabular-nums; font-weight:800; }
+.chapter-name { flex:1; min-width:0; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chapter-open { color:var(--fg-dim); font-size:11px; }
+#btnAddToBook { border:1px solid var(--border)!important; color:var(--accent)!important; }
+#btnAddToBook:hover { background:color-mix(in srgb,var(--accent) 8%,var(--bg-elev))!important; }
 .empty-hint { padding:90px 18px; }
 .empty-hint h2 { font-size:28px; letter-spacing:-.04em; }
 .empty-hint button { border-radius:999px; padding:11px 20px; }
@@ -1175,7 +1194,8 @@ async function renderArticle(text, opts={}){
 
   state.currentArticleText = String(text);
   state.currentArticleKey = hashText(text);
-  state.currentArticleTitle = String(opts.title || state.currentArticleTitle || '未命名文章');
+  const titlePreview = String(text).replace(/\s+/g,' ').trim().slice(0,36);
+  state.currentArticleTitle = String(opts.title || titlePreview || '未命名文章');
   state.currentArticleSource = String(opts.sourceUrl || '');
 
   // 记录最近阅读（除非明确禁止）
