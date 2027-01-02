@@ -288,6 +288,15 @@ body { background:var(--bg); }
 .book-nav-center { flex:1; min-width:0; text-align:center; display:flex; flex-direction:column; gap:2px; }
 .book-nav-center span { color:var(--fg); font-size:12px; font-weight:750; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .book-nav-center small { color:var(--fg-dim); font-size:10px; }
+ .book-progress { height:6px; margin-top:12px; border-radius:9px; overflow:hidden; background:var(--border); }
+ .book-progress > span { display:block; height:100%; background:var(--accent); border-radius:9px; transition:width .25s ease; }
+ .book-dashboard-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:7px 0 10px; color:var(--fg-dim); font-size:11px; }
+ .book-dashboard-actions button { border:0; background:transparent; color:var(--accent); font-weight:700; padding:4px 0; }
+ .book-chapter-row { display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--border); }
+ .book-chapter-row:last-child { border-bottom:0; }
+ .book-chapter-row .book-chapter { flex:1; min-width:0; border:0; }
+ .chapter-remove { flex:0 0 auto; border:0; background:transparent; color:var(--fg-dim); padding:8px; font-size:11px; }
+ .chapter-remove:hover { color:var(--danger, #b45b4b); }
 .book-card {
   border:1px solid var(--border); border-radius:16px; background:var(--bg-elev);
   padding:16px; margin:12px 0; box-shadow:0 6px 22px rgba(30,30,25,.035);
@@ -593,26 +602,51 @@ function openAddToBookModal(){
   };
   $('#modalBox [data-close]').onclick=closeModal;
 }
+async function openBookChapter(bookId,chapterId){
+  const book=getBooks().find(x=>x.id===bookId),chapter=book?.chapters?.find(x=>x.id===chapterId);
+  if(!book||!chapter){toast('找不到这条书架章节记录。',4000);return;}
+  try{
+    let text=await idbGet('book_chapter_'+chapter.id);
+    if(!text&&chapter.articleKey){text=await idbGet('article_'+chapter.articleKey);if(text)await idbPut('book_chapter_'+chapter.id,String(text));}
+    if(!text){toast('章节正文缓存不存在。请从最近阅读重新打开原文，再加入书架。',5000);return;}
+    const progress=getProgress(hashText(text));
+    await renderArticle(text,{title:chapter.title,restoreProgress:!!progress,progress,bookId:book.id,chapterId:chapter.id,sourceUrl:chapter.sourceUrl||''});
+    state.currentArticleTitle=chapter.title;state.currentArticleSource=chapter.sourceUrl||'';
+    closeModal();toast('已打开「'+book.title+'」· '+chapter.title);
+  }catch(error){console.error('[书架] 打开章节失败',error);toast('打开章节失败：'+(error?.message||'未知错误'),6000);}
+}
 function openBookshelfModal(){
   const render=()=>{
     const books=getBooks();
     const box=$('#bookshelfList'); if(!box) return;
     if(!books.length){ box.innerHTML='<div class="empty-hint"><h2>书架还是空的</h2><p>先载入一篇小说，再点击顶部「＋加入书架」。</p></div>'; return; }
-    box.innerHTML=books.map(book=>`
+    const progressMap=getProgressMap();
+    box.innerHTML=books.map(book=>{
+      const chapters=book.chapters||[];
+      const stats=chapters.map(ch=>({chapter:ch,progress:progressMap[ch.articleKey]||null}));
+      const readCount=stats.filter(x=>x.progress && (x.progress.scrollTop>0 || x.progress.sentIdx>0)).length;
+      const percent=chapters.length?Math.round(readCount/chapters.length*100):0;
+      const lastRead=stats.filter(x=>x.progress).sort((a,b)=>(b.progress.time||0)-(a.progress.time||0))[0]?.chapter || chapters[0];
+      return `
       <section class="book-card" data-book-id="${escapeHtml(book.id)}">
         <div class="book-card-head">
-          <div><div class="book-card-title">${escapeHtml(book.title)}</div><div class="book-card-meta">${book.chapters?.length||0} 章 · 更新于 ${new Date(book.updatedAt||book.createdAt).toLocaleDateString('zh-CN')}</div></div>
+          <div><div class="book-card-title">${escapeHtml(book.title)}</div><div class="book-card-meta">${chapters.length} 章 · 已读 ${readCount} 章 · 更新于 ${new Date(book.updatedAt||book.createdAt).toLocaleDateString('zh-CN')}</div></div>
           <button class="book-delete" data-delete-book="${escapeHtml(book.id)}" title="删除书籍">删除</button>
         </div>
+        <div class="book-progress" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div>
+        <div class="book-dashboard-actions"><span>${percent}% 已读</span>${lastRead?'<button type="button" data-resume-book="'+escapeHtml(book.id)+'" data-resume-chapter="'+escapeHtml(lastRead.id)+'">继续阅读 ›</button>':''}</div>
         <div class="book-chapters">
-          ${(book.chapters||[]).map((chapter,i)=>`
-            <button class="book-chapter" data-book-id="${escapeHtml(book.id)}" data-chapter-id="${escapeHtml(chapter.id)}">
-              <span class="chapter-number">${String(i+1).padStart(2,'0')}</span>
-              <span class="chapter-name">${escapeHtml(chapter.title)}</span>
-              <span class="chapter-open">阅读 ›</span>
-            </button>`).join('')}
+          ${chapters.map((chapter,i)=>`
+            <div class="book-chapter-row">
+              <button class="book-chapter" data-book-id="${escapeHtml(book.id)}" data-chapter-id="${escapeHtml(chapter.id)}">
+                <span class="chapter-number">${String(i+1).padStart(2,'0')}</span>
+                <span class="chapter-name">${escapeHtml(chapter.title)}</span><span class="chapter-open">阅读 ›</span>
+              </button>
+              <button class="chapter-remove" type="button" data-delete-chapter="${escapeHtml(chapter.id)}" data-book-id="${escapeHtml(book.id)}" title="从本书移除此章节">移除</button>
+            </div>`).join('')}
         </div>
-      </section>`).join('');
+      </section>`;
+    }).join('');
     // Click delegation survives bookshelf re-renders and reliably handles clicks on nested spans.
     box.onclick=async(event)=>{
       const deleteBtn=event.target.closest?.('[data-delete-book]');
@@ -640,36 +674,24 @@ function openBookshelfModal(){
           : '书籍及其书架章节已删除');
         return;
       }
-      const btn=event.target.closest?.('.book-chapter');
-      if(!btn || !box.contains(btn) || btn.disabled) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const book=getBooks().find(x=>x.id===btn.dataset.bookId);
-      const chapter=book?.chapters?.find(x=>x.id===btn.dataset.chapterId);
-      if(!chapter){ toast('找不到这条书架章节记录，请刷新后重试。', 4000); return; }
-      btn.disabled=true;
-      try{
-        let text=await idbGet('book_chapter_'+chapter.id);
-        if(!text && chapter.articleKey){
-          text=await idbGet('article_'+chapter.articleKey);
-          if(text) await idbPut('book_chapter_'+chapter.id, String(text));
-        }
-        if(!text){
-          toast('章节正文缓存不存在。请从最近阅读重新打开原文，再加入书架。', 5000);
-          return;
-        }
-        const progress=getProgress(hashText(text));
-        await renderArticle(text,{title:chapter.title,restoreProgress:!!progress,progress,bookId:book.id,chapterId:chapter.id});
-        state.currentArticleTitle=chapter.title;
-        state.currentArticleSource=chapter.sourceUrl||'';
-        closeModal();
-        toast('已打开「'+book.title+'」· '+chapter.title);
-      }catch(error){
-        console.error('[书架] 打开章节失败', error);
-        toast('打开章节失败：'+(error?.message||'未知错误'), 6000);
-      }finally{
-        if(btn.isConnected) btn.disabled=false;
+      const resumeBtn=event.target.closest?.('[data-resume-book]');
+      if(resumeBtn && box.contains(resumeBtn)){event.preventDefault();event.stopPropagation();await openBookChapter(resumeBtn.dataset.resumeBook,resumeBtn.dataset.resumeChapter);return;}
+      const removeChapterBtn=event.target.closest?.('[data-delete-chapter]');
+      if(removeChapterBtn && box.contains(removeChapterBtn)){
+        event.preventDefault();event.stopPropagation();
+        const book=getBooks().find(x=>x.id===removeChapterBtn.dataset.bookId);
+        const chapter=book?.chapters?.find(x=>x.id===removeChapterBtn.dataset.deleteChapter);
+        if(!book||!chapter)return;
+        if(!confirm('从「'+book.title+'」中移除章节「'+chapter.title+'」？最近阅读记录和生词本会保留。'))return;
+        await idbDelete('book_chapter_'+chapter.id);
+        book.chapters=book.chapters.filter(x=>x.id!==chapter.id);book.updatedAt=Date.now();saveBooks(getBooks());
+        if(state.currentBookId===book.id&&state.currentChapterId===chapter.id){state.currentBookId=null;state.currentChapterId=null;updateBookChapterNav();}
+        render();toast('章节已从书中移除');return;
       }
+      const btn=event.target.closest?.('.book-chapter');
+      if(!btn||!box.contains(btn)||btn.disabled)return;
+      event.preventDefault();event.stopPropagation();
+      await openBookChapter(btn.dataset.bookId,btn.dataset.chapterId);
     };
   };
   openModal(`
