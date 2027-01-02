@@ -325,10 +325,16 @@ const SETTINGS_KEY = 'jp_reader_settings_v1';
 const DEFAULT_SETTINGS = {
   fontSize:18, lineHeight:1.9, fontFamily:'sans', theme:'paper',
   vertical:false, ruby:true, rate:1.0, pitch:1.0, voiceURI:'',
-  apiKey:'', apiBase:'https://api.openai.com/v1', apiModel:'gpt-4o-mini'
+  
 };
 let settings = (()=>{ try{ return {...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}; }catch{ return {...DEFAULT_SETTINGS}; } })();
-function saveSettings(){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+// Remove legacy browser-stored provider credentials from older versions.
+delete settings.apiKey; delete settings.apiBase; delete settings.apiModel;
+function saveSettings(){
+  delete settings.apiKey; delete settings.apiBase; delete settings.apiModel;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+saveSettings();
 function applySettings(){
   const r = document.documentElement;
   r.style.setProperty('--font-size', settings.fontSize+'px');
@@ -771,17 +777,39 @@ async function tryRenderPitch(tok, pitchEl){
 }
 
 /* ================= AI 基础 ================= */
-function normalizeApiEndpoint(base){
-  let b = String(base||'').trim(); if(!b) return '';
-  b = b.replace(/\/+$/, '');
-  return /\/chat\/completions$/i.test(b) ? b : b + '/chat/completions';
+let aiServerStatus = { configured:false, model:'', authRequired:true };
+async function refreshAiServerStatus(){
+  try{
+    const [health, session] = await Promise.all([
+      fetch('/api/health', { credentials:'same-origin' }),
+      fetch('/api/session', { credentials:'same-origin' })
+    ]);
+    if(health.ok) aiServerStatus = { ...aiServerStatus, ...await health.json() };
+    aiServerStatus.authenticated = session.ok;
+  }catch(e){ aiServerStatus.available = false; }
+  return aiServerStatus;
 }
-function isAiConfigured(){ return !!(settings.apiKey && settings.apiBase && settings.apiModel); }
+function isAiConfigured(){ return aiServerStatus.configured !== false; }
 async function callAiApi(messages, opts={}){
-  if(!isAiConfigured()) throw new Error('请先在设置中填写 API Key、Base URL 和模型');
-  const endpoint = normalizeApiEndpoint(settings.apiBase);
-  const resp = await fetch(endpoint, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + settings.apiKey }, body: JSON.stringify({ model: settings.apiModel, messages, temperature: opts.temperature ?? 0.4 }) });
-  if(!resp.ok){ const errText = await resp.text(); throw new Error('HTTP '+resp.status+'：'+errText.slice(0,300)); }
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), 65000);
+  let resp;
+  try{
+    resp = await fetch('/api/chat/completions', {
+      method:'POST', credentials:'same-origin', signal:controller.signal,
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ messages, temperature: opts.temperature ?? 0.4 })
+    });
+  }catch(e){
+    if(e.name === 'AbortError') throw new Error('AI 请求超时，请稍后重试。');
+    throw new Error('无法连接阅读器后端，请确认服务已启动。');
+  }finally{ clearTimeout(timer); }
+  if(!resp.ok){
+    let message = 'HTTP ' + resp.status;
+    try{ const body = await resp.json(); message = body?.error?.message || message; }catch{}
+    if(resp.status === 401) message = '尚未登录。请打开「设置」输入阅读器访问密码。';
+    throw new Error(message);
+  }
   const data = await resp.json();
   const content = data?.choices?.[0]?.message?.content || data?.choices?.[0]?.text || '';
   if(!content || !content.trim()) throw new Error('API 返回为空');
@@ -1625,12 +1653,11 @@ function openSettingsModal(){
       <div class="setting-row"><label>语速</label><input type="range" id="setRate" min="0.5" max="2" step="0.05" value="${s.rate}"><span class="val" id="valRate">${s.rate}×</span></div>
       <div class="setting-row"><label>音调</label><input type="range" id="setPitch" min="0.5" max="2" step="0.05" value="${s.pitch}"><span class="val" id="valPitch">${s.pitch}</span></div>
 
-      <div class="section-title">AI（OpenAI 兼容接口）</div>
-      <div class="setting-row"><label>API Key</label><input type="password" id="setApiKey" value="${escapeHtml(s.apiKey||'')}" placeholder="sk-... 或中转 Key"></div>
-      <div class="setting-row"><label>Base URL</label><input type="text" id="setApiBase" value="${escapeHtml(s.apiBase||'')}" placeholder="https://api.openai.com/v1"></div>
-      <div class="setting-row"><label>模型</label><input type="text" id="setApiModel" value="${escapeHtml(s.apiModel||'')}" placeholder="gpt-4o-mini"></div>
-      <div class="setting-row" style="gap:8px"><button id="btnAiTest" style="flex:0 0 auto">测试连接</button><span id="aiTestResult" style="font-size:12px;color:var(--fg-dim)"></span></div>
-      <p class="hint" style="margin-top:4px">· Base URL 通常填到 <code>/v1</code>。<br>· AI 讲解与句子解析共用此配置，结果分别缓存。</p>
+      <div class="section-title">AI 服务与安全</div>
+      <p class="hint">API Key、服务商 Base URL 和模型 ID 均由服务器环境变量管理，不会保存在浏览器。当前服务器模型：<b id="aiServerModel">读取中…</b></p>
+      <div class="setting-row"><label>访问密码</label><input type="password" id="setAppPassword" autocomplete="current-password" placeholder="输入部署时设置的 APP_PASSWORD"></div>
+      <div class="setting-row" style="gap:8px"><button id="btnAiLogin" style="flex:0 0 auto">登录 AI 服务</button><button id="btnAiTest" style="flex:0 0 auto">测试连接</button><span id="aiTestResult" style="font-size:12px;color:var(--fg-dim)"></span></div>
+      <p class="hint" style="margin-top:4px">登录后使用 HttpOnly 会话 Cookie。更换模型或 API 服务商时，请在 Render 的 Environment 中修改 <code>AI_BASE_URL</code>、<code>AI_MODEL</code> 和 <code>AI_API_KEY</code>，然后重新部署。</p>
 
       <div class="section-title">音调与词典</div>
       <div class="setting-row" style="gap:8px"><button id="btnDictStatus" style="flex:0 0 auto">显示词典状态</button><button id="btnDictReset" style="flex:0 0 auto">清空词典缓存</button></div>
@@ -1661,16 +1688,30 @@ function openSettingsModal(){
   bindSeg('#segDir', s.vertical ? 'v' : 'h', v => settings.vertical = v === 'v');
   $('#setRate').oninput = e => { $('#valRate').textContent = e.target.value + '×'; };
   $('#setPitch').oninput = e => { $('#valPitch').textContent = e.target.value; };
-  $('#btnAiTest').onclick = async ()=>{
-    const out = $('#aiTestResult'); const key = $('#setApiKey').value.trim(); const base = $('#setApiBase').value.trim(); const model = $('#setApiModel').value.trim();
-    if(!key || !base || !model){ out.style.color = '#d9534f'; out.textContent = '请先填完整 Key、Base、模型'; return; }
-    out.style.color = 'var(--fg-dim)'; out.textContent = '测试中…';
+  const aiModelEl = $('#aiServerModel');
+  refreshAiServerStatus().then(status=>{
+    if(aiModelEl) aiModelEl.textContent = status.model || (status.configured ? '已配置' : '未配置');
+    const out = $('#aiTestResult');
+    if(out && status.authenticated) out.textContent = '已登录';
+  });
+  $('#btnAiLogin').onclick = async ()=>{
+    const out = $('#aiTestResult'); const password = $('#setAppPassword').value;
+    if(!password){ out.style.color = '#842029'; out.textContent = '请输入访问密码'; return; }
+    out.style.color = 'var(--fg-dim)'; out.textContent = '正在登录…';
     try{
-      const oldKey = settings.apiKey, oldBase = settings.apiBase, oldModel = settings.apiModel;
-      settings.apiKey = key; settings.apiBase = base; settings.apiModel = model;
+      const resp = await fetch('/api/login', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password}) });
+      const data = await resp.json();
+      if(!resp.ok) throw new Error(data?.error?.message || '登录失败');
+      $('#setAppPassword').value = '';
+      await refreshAiServerStatus();
+      out.style.color = '#0f5132'; out.textContent = '登录成功 ✔';
+    }catch(e){ out.style.color = '#842029'; out.textContent = e.message; }
+  };
+  $('#btnAiTest').onclick = async ()=>{
+    const out = $('#aiTestResult'); out.style.color = 'var(--fg-dim)'; out.textContent = '测试中…';
+    try{
       const reply = await callAiApi([{ role:'user', content:'用中文回答一个字：好' }], { temperature:0 });
-      settings.apiKey = oldKey; settings.apiBase = oldBase; settings.apiModel = oldModel;
-      out.style.color = '#0f5132'; out.textContent = '连接成功 ✔ 回复：' + (reply || '（空）');
+      out.style.color = '#0f5132'; out.textContent = '连接成功 ✔ 回复：' + reply;
     }catch(e){ out.style.color = '#842029'; out.textContent = '失败：' + e.message; }
   };
   $('#btnDictStatus').onclick = ()=>{
@@ -1684,14 +1725,11 @@ function openSettingsModal(){
   $('#btnSaveSettings').onclick = ()=>{
     settings.rate = Number($('#setRate').value); settings.pitch = Number($('#setPitch').value);
     settings.voiceURI = voiceSel.value || '';
-    settings.apiKey = $('#setApiKey').value.trim();
-    settings.apiBase = $('#setApiBase').value.trim() || DEFAULT_SETTINGS.apiBase;
-    settings.apiModel = $('#setApiModel').value.trim() || DEFAULT_SETTINGS.apiModel;
     saveSettings(); pickVoice(); applySettings(); closeModal(); toast('设置已保存');
   };
   $('#btnResetSettings').onclick = ()=>{
     if(!confirm('恢复默认设置？')) return;
-    const keep = { apiKey: settings.apiKey, apiBase: settings.apiBase, apiModel: settings.apiModel, voiceURI: settings.voiceURI };
+    const keep = { voiceURI: settings.voiceURI };
     settings = { ...DEFAULT_SETTINGS, ...keep };
     saveSettings(); pickVoice(); applySettings(); closeModal(); toast('已恢复默认外观');
   };
