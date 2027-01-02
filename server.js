@@ -300,8 +300,22 @@ app.post('/api/chat/completions', aiLimiter, requireSession, async (req, res) =>
   }
 });
 
-app.use(express.static(__dirname, { etag: true, maxAge: isProduction ? '1h' : 0 }));
-app.get(/.*/, (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+// HTML must revalidate on every visit so a deployment never leaves users on a stale UI.
+app.use(express.static(__dirname, {
+  etag: true,
+  maxAge: isProduction ? '1h' : 0,
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  }
+}));
+app.get('/api/version', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok:true, service:'nihongo-reader-v2-preview', commit:process.env.RENDER_GIT_COMMIT || 'unknown', node:process.version });
+});
+app.get(/.*/, (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
 
 app.listen(PORT, () => {
   console.log(`Nihongo Reader listening on port ${PORT}`);
