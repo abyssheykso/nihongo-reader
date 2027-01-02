@@ -154,7 +154,7 @@ async function fetchPublicHtml(rawUrl) {
 }
 function pixivNovelText(content) {
   return String(content || '')
-    .replace(/\\\\n/g, '\n')
+    .replace(/\\n/g, '\n')
     .replace(/\[chapter:([^\]]+)\]/g, '\n\n【$1】\n\n')
     .replace(/\[newpage\]/g, '\n\n')
     .replace(/\[jump:\d+\]/g, '\n')
