@@ -19,6 +19,9 @@ const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 if (isProduction && (!APP_PASSWORD || !SESSION_SECRET || !AI_API_KEY)) {
   throw new Error('Production requires APP_PASSWORD, SESSION_SECRET and AI_API_KEY.');
 }
+if (isProduction && SESSION_SECRET.length < 32) {
+  throw new Error('SESSION_SECRET must be at least 32 characters.');
+}
 if (AI_BASE_URL && !AI_BASE_URL.startsWith('https://')) {
   throw new Error('AI_BASE_URL must use HTTPS.');
 }
