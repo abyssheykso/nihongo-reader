@@ -271,6 +271,16 @@ body { background:var(--bg); }
 }
 #readerContent p { margin:0 0 1.55em; }
 #readerContent .tok { border-radius:4px; }
+.series-import-tools { display:grid; grid-template-columns:1fr; gap:7px; margin:14px 0; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
+.series-import-tools label { color:var(--fg-dim); font-size:11px; font-weight:700; }
+.series-import-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.series-chapter-list { margin-top:12px; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.series-chapter-row { display:flex; align-items:center; gap:10px; padding:9px 11px; border-bottom:1px solid var(--border); }
+.series-chapter-row:last-child { border-bottom:0; }
+.series-chapter-no { color:var(--accent); font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; }
+.series-chapter-title { flex:1; min-width:0; color:var(--fg); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.series-chapter-row button { flex:0 0 auto; padding:6px 10px; border:1px solid var(--border); border-radius:8px; color:var(--accent); background:var(--bg-elev); font-size:11px; }
+.series-chapter-row button:disabled { opacity:.55; }
 .book-card {
   border:1px solid var(--border); border-radius:16px; background:var(--bg-elev);
   padding:16px; margin:12px 0; box-shadow:0 6px 22px rgba(30,30,25,.035);
@@ -1874,6 +1884,59 @@ function openLoadModal(){
         return;
       }
       if(!response.ok) throw new Error(data?.error?.message || '网页解析失败');
+      if(data.kind === 'pixiv-series'){
+        const existingBooks=getBooks();
+        webInfo.innerHTML = '<b>' + escapeHtml(data.title) + '</b><br>' +
+          (data.author ? '作者：' + escapeHtml(data.author) + ' · ' : '') +
+          '系列章节：' + data.chapters.length + (data.total > data.chapters.length ? ' / ' + data.total : '') +
+          '<div class="series-import-tools"><label>保存到书架</label><select id="pixivSeriesBook" style="width:100%"><option value="">新建系列书籍</option>' +
+          existingBooks.map(b=>'<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.title) + '</option>').join('') +
+          '</select><input id="pixivSeriesBookTitle" style="width:100%;margin-top:8px" maxlength="120" value="' + escapeHtml(data.title) + '" placeholder="书籍名称">' +
+          '<div class="series-import-actions"><button type="button" id="btnPixivImportAll" class="primary">连续导入全部章节</button></div></div>' +
+          '<div id="pixivSeriesChapterList" class="series-chapter-list">' +
+          data.chapters.map((chapter,i)=>'<div class="series-chapter-row"><span class="series-chapter-no">' + String(i+1).padStart(2,'0') + '</span><span class="series-chapter-title">' + escapeHtml(chapter.title) + '</span><button type="button" data-pixiv-chapter="' + escapeHtml(chapter.id) + '">导入</button></div>').join('') +
+          '</div><p class="hint">逐章导入会按系列顺序保存到同一本书。受 Pixiv 登录、权限及接口限制的章节可能无法读取。</p>';
+        const targetBook=()=>$('#pixivSeriesBook').value;
+        const targetTitle=()=>$('#pixivSeriesBookTitle').value.trim() || data.title;
+        const setSeriesBusy=(busy)=>{$('#pixivSeriesChapterList button, #btnPixivImportAll').forEach(b=>b.disabled=busy);};
+        const importChapter=async(chapter)=>{
+          const resp=await fetch('/api/import/url',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:chapter.url})});
+          const item=await resp.json();
+          if(!resp.ok) throw new Error(item?.error?.message || '章节解析失败');
+          if(!item.text || item.text.length<20) throw new Error('章节正文为空');
+          await renderArticle(item.text,{title:item.title || chapter.title,sourceUrl:item.sourceUrl || chapter.url});
+          const saved=await addCurrentArticleToBook({bookId:targetBook(),bookTitle:targetTitle(),chapterTitle:chapter.title || item.title});
+          if(!saved) throw new Error('章节未能保存到书架');
+          if(!targetBook()) {
+            const created=getBooks().find(b=>b.title===targetTitle());
+            if(created) $('#pixivSeriesBook').value=created.id;
+          }
+          return item;
+        };
+        $('#pixivSeriesChapterList [data-pixiv-chapter]').forEach(button=>{
+          button.onclick=async()=>{
+            const chapter=data.chapters.find(x=>x.id===button.dataset.pixivChapter);
+            if(!chapter) return;
+            button.disabled=true; button.textContent='导入中…';
+            try{await importChapter(chapter);button.textContent='已导入';}
+            catch(error){button.disabled=false;button.textContent='重试';toast(chapter.title+'：'+error.message,6000);}
+          };
+        });
+        $('#btnPixivImportAll').onclick=async()=>{
+          const btn=$('#btnPixivImportAll'); setSeriesBusy(true); btn.textContent='正在连续导入…';
+          let success=0; const failures=[];
+          for(const chapter of data.chapters){
+            try{await importChapter(chapter);success++;
+              const row=$('#pixivSeriesChapterList [data-pixiv-chapter]').find(x=>x.dataset.pixivChapter===chapter.id);
+              if(row){row.textContent='已导入';row.disabled=true;}
+            }catch(error){failures.push(chapter.title+': '+error.message);}
+          }
+          setSeriesBusy(false); btn.textContent='再次导入未完成章节';
+          toast('系列导入完成：成功 '+success+' 章，失败 '+failures.length+' 章',6000);
+          if(failures.length) console.warn('[Pixiv series import]',failures);
+        };
+        return;
+      }
       const text = String(data.text || '').trim();
       if(text.length < 20) throw new Error('提取到的正文太短，无法阅读。');
       webInfo.innerHTML = '<b>' + escapeHtml(data.title || '网页文章') + '</b><br>来源：' +
