@@ -39,3 +39,11 @@ Reading preferences, vocabulary, caches, and reading progress are currently stor
 ## Important
 
 The dictionary database and source data under `dict/` are retained. Check upstream dictionary/data licenses before redistributing this repository or its dictionary files.
+
+## Webpage import
+
+The reader can extract article text from publicly accessible HTML pages through `POST /api/import/url`. It uses Mozilla Readability with a server-side DOM parser, limits response size and duration, follows only a small number of redirects, rejects non-public IP targets, and applies per-session authentication and rate limiting.
+
+Pixiv novel links receive a dedicated extraction attempt via the public novel AJAX response, including basic conversion of Pixiv chapter/page/ruby/link/image tags into readable text. Pixiv works that require an authenticated account, age/region access, or other permissions may not be retrievable by the server. This feature does not bypass login, paywalls, or access restrictions. For those works, use the existing paste/file import route.
+
+Some modern sites render the article only in client-side JavaScript or block automated requests; those sites may not be extractable by the generic reader parser.
